@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="es"><head><meta charset="utf-8">
+<html lang="es" translate="no" class="notranslate"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Nueve colas</title>
 <meta name="description" content="Salta de farol en farol con un kitsune, esquiva cuervos y consigue las nueve colas. Un juego de ASHES GAMES.">
@@ -15,6 +15,9 @@
 @font-face{font-family:"Potta One";src:url(potta.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Zen Maru Gothic";font-weight:500;src:url(zen500.woff2) format("woff2");font-display:swap}
 @font-face{font-family:"Zen Maru Gothic";font-weight:700;src:url(zen700.woff2) format("woff2");font-display:swap}
+@font-face{font-family:"Potta One";src:url(potta-ja.woff2) format("woff2");font-display:swap;unicode-range:U+3000-9FFF,U+FF00-FFEF}
+@font-face{font-family:"Zen Maru Gothic";font-weight:500;src:url(zen500-ja.woff2) format("woff2");font-display:swap;unicode-range:U+3000-9FFF,U+FF00-FFEF}
+@font-face{font-family:"Zen Maru Gothic";font-weight:700;src:url(zen700-ja.woff2) format("woff2");font-display:swap;unicode-range:U+3000-9FFF,U+FF00-FFEF}
 </style>
 <style>
 :root{color-scheme:dark;--ink:#f6eefb;--night:#120819;--red:#f0405a;--soft:#c9b3dc}
@@ -27,7 +30,10 @@ canvas{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:b
 .hud b{font:400 52px/1 "Potta One",system-ui,sans-serif;display:block}
 .hud small{display:block;font-size:15px;color:var(--soft)}
 #tailhud{color:#d9a6ff!important}
-#pause,.opts button{pointer-events:auto;min-width:48px;height:48px;padding:0 18px;border:0;border-radius:24px;background:#3a1d50;color:var(--ink);font:inherit;font-size:16px;cursor:pointer}
+#langlist{display:grid;gap:10px;margin-top:8px}#langlist button{min-width:240px}#langlist [aria-pressed=true]{background:#ffc83d;color:#1b0610}
+#lang[hidden]{display:none}:lang(ja) :is(p,li,h2,button){word-break:auto-phrase}
+#langs{z-index:3;pointer-events:auto}
+#pause,#lang,#langlist button,.opts button{pointer-events:auto;min-width:48px;height:48px;padding:0 18px;border:0;border-radius:24px;background:#3a1d50;color:var(--ink);font:inherit;font-size:16px;cursor:pointer}
 #pause{padding:0;display:grid;place-items:center}#pause[hidden]{display:none}
 .opts{flex-wrap:wrap;display:flex;gap:10px;justify-content:center;margin-top:16px}
 .opts [aria-pressed=false]{background:#24112f;color:#a08bb3}
@@ -64,8 +70,8 @@ h2{font-size:clamp(32px,9vw,44px)}
 #tailbar{margin:14px 0 0}#how{margin-top:10px!important}
 #buy{flex:none;min-height:48px;padding:0 20px;border:0;border-radius:24px;background:var(--red);color:#1b0610;font:700 16px "Zen Maru Gothic",system-ui,sans-serif;cursor:pointer}#buy:disabled{background:#3a1d50;color:#a08bb3;cursor:default}
 .fine{font-size:14px;color:var(--soft);margin-top:18px!important}
-#over,#paused,#howto{inset:0;display:grid;place-items:center;background:#120819d9;padding:20px}
-#over[hidden],#paused[hidden],#howto[hidden]{display:none}
+#over,#paused,#langs,#howto{inset:0;display:grid;place-items:center;background:#120819d9;padding:20px}
+#over[hidden],#paused[hidden],#langs[hidden],#howto[hidden]{display:none}
 #over strong{display:block;font:400 84px/1 "Potta One",system-ui,sans-serif}
 </style></head><body>
 <style>
@@ -79,22 +85,23 @@ h2{font-size:clamp(32px,9vw,44px)}
 <script>try{if(localStorage.getItem('nuevecolas.intro'))document.getElementById('splash').className='off'}catch(e){}</script>
 <i id="sab" style="position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)"></i>
 <canvas id="c" aria-label="Zona de juego: toca o pulsa espacio para soltar al zorro"></canvas>
-<div class="hud"><div><b id="score">0</b><small id="best"></small><small id="tailhud"></small></div><button id="pause" aria-label="Pausa" hidden><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div>
+<div class="hud"><div><b id="score">0</b><small id="best"></small><small id="tailhud"></small></div><button id="lang" aria-haspopup="dialog"></button><button id="pause" aria-label="Pausa" hidden><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div>
 <section class="panel" id="start"><div><h1>Nueve colas</h1><p id="hint"></p>
-<div class="two"><button id="go">Jugar</button><button id="day"><b>Noche de hoy</b><span id="dayname"></span><i class="med" id="daymed"></i></button></div>
-<button class="alt" id="toshrine"></button><p id="offline" class="fine" hidden></p><div class="opts"><button data-opt="mus"></button><button data-opt="fx"></button><button id="install" hidden>Instalar</button></div></div></section>
+<div class="two"><button id="go" data-t="play">Jugar</button><button id="day"><b data-t="day">Noche de hoy</b><span id="dayname"></span><i class="med" id="daymed"></i></button></div>
+<button class="alt" id="toshrine"></button><p id="offline" class="fine" hidden></p><div class="opts"><button data-opt="mus"></button><button data-opt="fx"></button><button id="install" data-t="install" hidden>Instalar</button></div></div></section>
 <section class="panel" id="over" hidden><div><h2 id="why"></h2><strong id="fin"></strong><p id="sum"></p>
 <ul class="mis" id="overmis"></ul><p id="next"></p>
-<div class="opts"><button id="home">Inicio</button><button id="again">Otra vez</button></div></div></section>
+<div class="opts"><button id="home" data-t="home">Inicio</button><button id="again" data-t="again">Otra vez</button></div></div></section>
 <section id="shrine" hidden aria-label="Santuario"><div>
-<header><div><h2>Santuario</h2><p id="purse"></p></div><button class="alt" id="close">Cerrar</button></header>
+<header><div><h2 data-t="shrine">Santuario</h2><p id="purse"></p></div><button class="alt" id="close" data-t="close">Cerrar</button></header>
 <div id="grid"></div><div id="pick"><p id="desc"></p><button id="buy"></button></div>
-<ul class="mis" id="tailbar"></ul><p class="fine" id="how">Al zorro que llevas le crece una cola al llegar con él a 15, 30, 45, 60 puntos y así hasta 120 en una partida. Las rachas, los saltos dobles y los faroles dorados te acercan antes. Con cada cola nueva ganas 10 almas, y con nueve deja una estela de su color.</p>
-<h3>Misiones</h3><ul class="mis" id="mis"></ul>
-<h3 id="dayh"></h3><p id="daytxt"></p><ul class="mis" id="goals"></ul><p class="fine" id="where"></p><div class="credit"><img src="marca.png" alt=""><p>Nueve colas es un juego de ASHES GAMES.</p></div>
+<ul class="mis" id="tailbar"></ul><p class="fine" id="how" data-t="how">Al zorro que llevas le crece una cola al llegar con él a 15, 30, 45, 60 puntos y así hasta 120 en una partida. Las rachas, los saltos dobles y los faroles dorados te acercan antes. Con cada cola nueva ganas 10 almas, y con nueve deja una estela de su color.</p>
+<h3 data-t="missions">Misiones</h3><ul class="mis" id="mis"></ul>
+<h3 id="dayh"></h3><p id="daytxt"></p><ul class="mis" id="goals"></ul><p class="fine" id="where"></p><div class="credit"><img src="marca.png" alt=""><p data-t="credit">Nueve colas es un juego de ASHES GAMES.</p></div>
 </div></section>
-<section class="panel" id="howto" hidden><div><h2>Instalar</h2><p id="howtxt"></p><button class="alt" id="howok">Entendido</button></div></section>
-<section class="panel" id="paused" hidden><div><h2>En pausa</h2><p>El farol te espera encendido.</p><button id="res">Seguir</button><div class="opts"><button data-opt="mus"></button><button data-opt="fx"></button></div></div></section>
+<section class="panel" id="langs" hidden><div><h2 data-t="langs">Idioma</h2><div id="langlist"></div></div></section>
+<section class="panel" id="howto" hidden><div><h2 data-t="install">Instalar</h2><p id="howtxt" data-t="installTxt"></p><button class="alt" id="howok" data-t="ok">Entendido</button></div></section>
+<section class="panel" id="paused" hidden><div><h2 data-t="paused">En pausa</h2><p data-t="pausedTxt">El farol te espera encendido.</p><button id="res" data-t="resume">Seguir</button><div class="opts"><button data-opt="mus"></button><button data-opt="fx"></button></div></div></section>
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('c'),T=Math.PI*2;
@@ -103,24 +110,128 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const R=(a,b)=>a+Math.random()*(b-a),clamp=(v,a,b)=>Math.max(a,Math.min(b,v)),mix=(a,b,t)=>a+(b-a)*t;
 let W=0,H=0,S=1,vh=700,vw=400,dpr=1;
 
+// ---------- idiomas ----------
+// Cada texto tiene una clave. Las funciones reciben los números y nombres que cambian.
+const pl=(n,a,b)=>n+' '+(n===1?a:b);
+const TR={
+es:{_:'Español',play:'Jugar',day:'Noche de hoy',shrine:'Santuario',close:'Cerrar',missions:'Misiones',paused:'En pausa',pausedTxt:'El farol te espera encendido.',resume:'Seguir',home:'Inicio',again:'Otra vez',pause:'Pausa',langs:'Idioma',
+ aria:'Zona de juego: toca o pulsa espacio para soltar al zorro',credit:'Nueve colas es un juego de ASHES GAMES.',
+ how:'Al zorro que llevas le crece una cola al llegar con él a 15, 30, 45, 60 puntos y así hasta 120 en una partida. Las rachas, los saltos dobles y los faroles dorados te acercan antes. Con cada cola nueva ganas 10 almas, y con nueve deja una estela de su color.',
+ rec:n=>'Récord '+n,dayRec:n=>'Noche de hoy · récord '+n,tailAt:n=>`Cola a los ${n} puntos`,mus:on=>'Música: '+(on?'sí':'no'),fx:on=>'Efectos: '+(on?'sí':'no'),
+ dbl:p=>'¡Doble salto! +'+p,streak:(p,m)=>`+${p} racha ×${m}`,slow:'¡Tiempo lento! +5',fire:'¡Fuego dorado! Puntos ×2',saved:'¡Las almas te salvan!',life:'Segunda vida lista',newTail:n=>'¡Nueva cola! Ya son '+n,nine:'¡Nueve colas!',maxH:'Tu altura máxima',
+ bestDay:'¡Tu mejor de hoy!',newRec:'¡Nuevo récord!',crow:'Te pilló un cuervo',out:'Se apagó el farol',lost:'Se perdió en la noche',
+ sum:(f,a)=>pl(f,'farol','faroles')+' y '+pl(a,'alma ganada','almas ganadas')+'.',grew:(n,g,t)=>`¡A ${n} le ${g===1?'ha crecido una cola':'han crecido '+g+' colas'}! Ya tiene ${t}.`,joined:n=>`¡${n} se une a ti! Está en el santuario.`,and:' y ',
+ medal:f=>`Próximo premio de hoy: farol ${f}.`,need:(n,k)=>`${n===1?'Te falta 1 alma':'Te faltan '+n+' almas'} para despertar a ${k}.`,can:k=>`¡Ya puedes despertar a ${k}!`,end:'Los faroles siguen subiendo. ¿Hasta dónde llegas?',nights:n=>`Noches jugadas para encontrar a Tsuki: ${n} de 7.`,
+ hint:'El zorro gira en su farol. Toca para soltarlo y engánchalo al siguiente antes de que se apague.',waits:'Santuario: un zorro te espera',shrineN:n=>'Santuario · '+pl(n,'alma','almas'),purse:(n,o)=>`${pl(n,'alma','almas')} · ${o} de 9 zorros`,
+ tails:n=>pl(n,'cola','colas'),souls:n=>pl(n,'alma','almas'),nightsOf:n=>`${n} de 7 noches`,l64:'Farol 64',mine:'Contigo',wear:'Llevar',hidden:'Por descubrir',miss:n=>(n===1?'Falta ':'Faltan ')+n,wake:'Despertar',
+ dayT:m=>'Noche de hoy: '+m,dayTxt:'El recorrido es el mismo todo el día y cambia a medianoche.',dayBest:n=>`Tu mejor de hoy: ${n} puntos.`,cloud:'Tu progreso se guarda en tu cuenta y te sigue a otros dispositivos.',local:'Tu progreso se guarda en este dispositivo.',
+ done:'Completo',recOf:(x,y)=>`récord ${x} de ${y}`,prize:r=>`+${r} almas`,of:(p,v)=>`${p} de ${v}`,
+ g_souls:v=>`Recoge ${v} almas`,g_top:v=>`Llega al farol ${v} en una partida`,g_reach:v=>`Llega al farol ${v}`,g_quick:v=>`Suelta ${v} veces antes de dar una vuelta`,g_dbl:v=>`Haz ${v} saltos dobles`,g_score:v=>`Consigue ${v} puntos en una partida`,g_gold:v=>`Engánchate a ${v} faroles dorados`,g_pure:v=>`Sube ${v} faroles sin coger ningún alma`,g_streak:v=>`Encadena ${v} sueltas rápidas seguidas`,
+ s_shiro:'El zorro blanco que empezó a subir.',s_kuro:'Nació en la sombra de una pagoda.',s_hibana:'Una chispa que se escapó de un farol.',s_sakura:'Solo se deja ver cuando caen pétalos.',s_koori:'Bajó de la montaña con el primer hielo.',s_hisui:'Guardián de jade de un templo perdido.',s_yurei:'Se puede ver la luna a través de él.',s_tsuki:'Aparece tras jugar siete noches distintas. No hace falta que sean seguidas.',s_kin:'Solo sigue a quien llega al farol 64 en una partida.',
+ m_flock:'La bandada',d_flock:'Hay muchos más cuervos, y llegan pronto.',m_souls:'Lluvia de almas',d_souls:'Hay almas casi en cada salto.',m_sway:'Faroles inquietos',d_sway:'Casi todos los faroles se mueven.',m_swift:'Noche veloz',d_swift:'El zorro gira más rápido.',m_gold:'Faroles de oro',d_gold:'El tiempo se ralentiza a menudo.',m_tiny:'Faroles diminutos',d_tiny:'Las órbitas son más pequeñas.',
+ z0:'Tejados de Kioto',z1:'Mar de nubes',z2:'Luna roja',z3:'Reino de los espíritus',
+ install:'Instalar',ok:'Entendido',installTxt:'Pulsa el botón Compartir del navegador y elige «Añadir a pantalla de inicio». Ábrelo una vez desde el icono nuevo con conexión y ya podrás jugar sin internet.',offline:'Listo para jugar sin conexión.'},
+en:{_:'English',play:'Play',day:'Tonight',shrine:'Shrine',close:'Close',missions:'Missions',paused:'Paused',pausedTxt:'Your lantern will stay lit.',resume:'Resume',home:'Menu',again:'Again',pause:'Pause',langs:'Language',
+ aria:'Play area: tap or press space to release the fox',credit:'Nueve colas (“Nine Tails”) is a game by ASHES GAMES.',
+ how:'The fox you are using grows a tail when you score 15, 30, 45, 60 points and so on up to 120 in one run. Streaks, double jumps and golden lanterns get you there sooner. Each new tail earns 10 souls, and with nine it leaves a trail in its own colour.',
+ rec:n=>'Best '+n,dayRec:n=>'Tonight · best '+n,tailAt:n=>`New tail at ${n} points`,mus:on=>'Music: '+(on?'on':'off'),fx:on=>'Sound: '+(on?'on':'off'),
+ dbl:p=>'Double jump! +'+p,streak:(p,m)=>`+${p} streak ×${m}`,slow:'Slow time! +5',fire:'Golden fire! Points ×2',saved:'The souls saved you!',life:'Second life ready',newTail:n=>`New tail! That makes ${n}`,nine:'Nine tails!',maxH:'Your highest point',
+ bestDay:'Your best tonight!',newRec:'New record!',crow:'A crow got you',out:'The lantern went out',lost:'Lost in the night',
+ sum:(f,a)=>pl(f,'lantern','lanterns')+' and '+pl(a,'soul','souls')+' earned.',grew:(n,g,t)=>`${n} grew ${g===1?'a new tail':g+' new tails'}! Now it has ${t}.`,joined:n=>`${n} has joined you! Find it in the shrine.`,and:' and ',
+ medal:f=>`Next prize tonight: lantern ${f}.`,need:(n,k)=>`${pl(n,'soul','souls')} to go to awaken ${k}.`,can:k=>`You can awaken ${k} now!`,end:'The lanterns keep rising. How high can you go?',nights:n=>`Nights played to find Tsuki: ${n} of 7.`,
+ hint:'The fox circles its lantern. Tap to let go and catch the next one before the light goes out.',waits:'Shrine: a fox is waiting',shrineN:n=>'Shrine · '+pl(n,'soul','souls'),purse:(n,o)=>`${pl(n,'soul','souls')} · ${o} of 9 foxes`,
+ tails:n=>pl(n,'tail','tails'),souls:n=>pl(n,'soul','souls'),nightsOf:n=>`${n} of 7 nights`,l64:'Lantern 64',mine:'With you',wear:'Use',hidden:'Undiscovered',miss:n=>n+' to go',wake:'Awaken',
+ dayT:m=>'Tonight: '+m,dayTxt:'The course stays the same all day and changes at midnight.',dayBest:n=>`Your best tonight: ${n} points.`,cloud:'Your progress is saved to your account and follows you to other devices.',local:'Your progress is saved on this device.',
+ done:'Complete',recOf:(x,y)=>`best ${x} of ${y}`,prize:r=>`+${r} souls`,of:(p,v)=>`${p} of ${v}`,
+ g_souls:v=>`Collect ${v} souls`,g_top:v=>`Reach lantern ${v} in one run`,g_reach:v=>`Reach lantern ${v}`,g_quick:v=>`Let go ${v} times before a full lap`,g_dbl:v=>`Make ${v} double jumps`,g_score:v=>`Score ${v} points in one run`,g_gold:v=>`Catch ${v} golden lanterns`,g_pure:v=>`Climb ${v} lanterns without taking a soul`,g_streak:v=>`Make ${v} quick releases in a row`,
+ s_shiro:'The white fox who started the climb.',s_kuro:'Born in the shadow of a pagoda.',s_hibana:'A spark that escaped from a lantern.',s_sakura:'Only seen when petals fall.',s_koori:'Came down the mountain with the first ice.',s_hisui:'Jade guardian of a lost temple.',s_yurei:'You can see the moon right through it.',s_tsuki:'Appears once you have played seven different nights. They need not be in a row.',s_kin:'Only follows those who reach lantern 64 in one run.',
+ m_flock:'The flock',d_flock:'Many more crows, and they come early.',m_souls:'Rain of souls',d_souls:'Souls on almost every jump.',m_sway:'Restless lanterns',d_sway:'Almost every lantern moves.',m_swift:'Swift night',d_swift:'The fox spins faster.',m_gold:'Golden lanterns',d_gold:'Time slows down often.',m_tiny:'Tiny lanterns',d_tiny:'The orbits are smaller.',
+ z0:'Rooftops of Kyoto',z1:'Sea of clouds',z2:'Red moon',z3:'Spirit realm',
+ install:'Install',ok:'Got it',installTxt:'Tap the browser’s Share button and choose “Add to Home Screen”. Open it once from the new icon while online, and then you can play without internet.',offline:'Ready to play offline.'},
+ca:{_:'Català',play:'Jugar',day:'Nit d’avui',shrine:'Santuari',close:'Tancar',missions:'Missions',paused:'En pausa',pausedTxt:'El fanal t’espera encès.',resume:'Continuar',home:'Inici',again:'Un altre cop',pause:'Pausa',langs:'Idioma',
+ aria:'Zona de joc: toca o prem espai per deixar anar la guineu',credit:'Nueve colas («Nou cues») és un joc d’ASHES GAMES.',
+ how:'A la guineu que portes li creix una cua quan arribes amb ella a 15, 30, 45, 60 punts i així fins a 120 en una partida. Les ratxes, els salts dobles i els fanals daurats t’hi acosten abans. Amb cada cua nova guanyes 10 ànimes, i amb nou deixa una estela del seu color.',
+ rec:n=>'Rècord '+n,dayRec:n=>'Nit d’avui · rècord '+n,tailAt:n=>`Cua als ${n} punts`,mus:on=>'Música: '+(on?'sí':'no'),fx:on=>'Efectes: '+(on?'sí':'no'),
+ dbl:p=>'Doble salt! +'+p,streak:(p,m)=>`+${p} ratxa ×${m}`,slow:'Temps lent! +5',fire:'Foc daurat! Punts ×2',saved:'Les ànimes et salven!',life:'Segona vida a punt',newTail:n=>'Cua nova! Ja en són '+n,nine:'Nou cues!',maxH:'La teva alçada màxima',
+ bestDay:'El teu millor d’avui!',newRec:'Nou rècord!',crow:'T’ha enxampat un corb',out:'S’ha apagat el fanal',lost:'S’ha perdut en la nit',
+ sum:(f,a)=>pl(f,'fanal','fanals')+' i '+pl(a,'ànima guanyada','ànimes guanyades')+'.',grew:(n,g,t)=>`A ${n} li ${g===1?'ha crescut una cua':'han crescut '+g+' cues'}! Ja en té ${t}.`,joined:n=>`${n} s’uneix a tu! És al santuari.`,and:' i ',
+ medal:f=>`Pròxim premi d’avui: fanal ${f}.`,need:(n,k)=>`${n===1?'Et falta 1 ànima':'Et falten '+n+' ànimes'} per despertar ${k}.`,can:k=>`Ja pots despertar ${k}!`,end:'Els fanals continuen pujant. Fins on arribes?',nights:n=>`Nits jugades per trobar Tsuki: ${n} de 7.`,
+ hint:'La guineu gira al voltant del fanal. Toca per deixar-la anar i enganxa-la al següent abans que s’apagui.',waits:'Santuari: una guineu t’espera',shrineN:n=>'Santuari · '+pl(n,'ànima','ànimes'),purse:(n,o)=>`${pl(n,'ànima','ànimes')} · ${o} de 9 guineus`,
+ tails:n=>pl(n,'cua','cues'),souls:n=>pl(n,'ànima','ànimes'),nightsOf:n=>`${n} de 7 nits`,l64:'Fanal 64',mine:'Amb tu',wear:'Portar',hidden:'Per descobrir',miss:n=>(n===1?'En falta ':'En falten ')+n,wake:'Despertar',
+ dayT:m=>'Nit d’avui: '+m,dayTxt:'El recorregut és el mateix tot el dia i canvia a mitjanit.',dayBest:n=>`El teu millor d’avui: ${n} punts.`,cloud:'El teu progrés es desa al teu compte i et segueix a altres dispositius.',local:'El teu progrés es desa en aquest dispositiu.',
+ done:'Complet',recOf:(x,y)=>`rècord ${x} de ${y}`,prize:r=>`+${r} ànimes`,of:(p,v)=>`${p} de ${v}`,
+ g_souls:v=>`Recull ${v} ànimes`,g_top:v=>`Arriba al fanal ${v} en una partida`,g_reach:v=>`Arriba al fanal ${v}`,g_quick:v=>`Deixa’t anar ${v} cops abans de fer una volta`,g_dbl:v=>`Fes ${v} salts dobles`,g_score:v=>`Aconsegueix ${v} punts en una partida`,g_gold:v=>`Enganxa’t a ${v} fanals daurats`,g_pure:v=>`Puja ${v} fanals sense agafar cap ànima`,g_streak:v=>`Deixa’t anar de pressa ${v} cops seguits`,
+ s_shiro:'La guineu blanca que va començar a pujar.',s_kuro:'Va néixer a l’ombra d’una pagoda.',s_hibana:'Una espurna que es va escapar d’un fanal.',s_sakura:'Només es deixa veure quan cauen pètals.',s_koori:'Va baixar de la muntanya amb el primer gel.',s_hisui:'Guardiana de jade d’un temple perdut.',s_yurei:'S’hi pot veure la lluna a través.',s_tsuki:'Apareix després de jugar set nits diferents. No cal que siguin seguides.',s_kin:'Només segueix qui arriba al fanal 64 en una partida.',
+ m_flock:'L’estol',d_flock:'Hi ha molts més corbs, i arriben aviat.',m_souls:'Pluja d’ànimes',d_souls:'Hi ha ànimes gairebé a cada salt.',m_sway:'Fanals inquiets',d_sway:'Gairebé tots els fanals es mouen.',m_swift:'Nit veloç',d_swift:'La guineu gira més de pressa.',m_gold:'Fanals d’or',d_gold:'El temps s’alenteix sovint.',m_tiny:'Fanals diminuts',d_tiny:'Les òrbites són més petites.',
+ z0:'Teulades de Kyoto',z1:'Mar de núvols',z2:'Lluna vermella',z3:'Regne dels esperits',
+ install:'Instal·lar',ok:'Entesos',installTxt:'Prem el botó Compartir del navegador i tria «Afegir a la pantalla d’inici». Obre’l un cop des de la icona nova amb connexió i ja podràs jugar sense internet.',offline:'A punt per jugar sense connexió.'},
+nl:{_:'Vlaams',play:'Spelen',day:'Vannacht',shrine:'Heiligdom',close:'Sluiten',missions:'Opdrachten',paused:'Pauze',pausedTxt:'Je lantaarn blijft branden.',resume:'Verder',home:'Menu',again:'Nog eens',pause:'Pauze',langs:'Taal',
+ aria:'Speelveld: tik of druk op spatie om de vos los te laten',credit:'Nueve colas (‘Negen staarten’) is een spel van ASHES GAMES.',
+ how:'De vos die je meeneemt krijgt er een staart bij als je 15, 30, 45, 60 punten haalt, en zo verder tot 120 in één spel. Met reeksen, dubbele sprongen en gouden lantaarns ben je er sneller. Elke nieuwe staart levert 10 zielen op, en met negen staarten laat hij een spoor in zijn eigen kleur achter.',
+ rec:n=>'Record '+n,dayRec:n=>'Vannacht · record '+n,tailAt:n=>`Nieuwe staart bij ${n} punten`,mus:on=>'Muziek: '+(on?'aan':'uit'),fx:on=>'Geluid: '+(on?'aan':'uit'),
+ dbl:p=>'Dubbele sprong! +'+p,streak:(p,m)=>`+${p} reeks ×${m}`,slow:'Trage tijd! +5',fire:'Gouden vuur! Punten ×2',saved:'De zielen redden je!',life:'Tweede leven klaar',newTail:n=>`Nieuwe staart! Nu ${n}`,nine:'Negen staarten!',maxH:'Je hoogste punt',
+ bestDay:'Je beste van vandaag!',newRec:'Nieuw record!',crow:'Een kraai had je beet',out:'De lantaarn ging uit',lost:'Verdwaald in de nacht',
+ sum:(f,a)=>pl(f,'lantaarn','lantaarns')+' en '+pl(a,'ziel','zielen')+' verdiend.',grew:(n,g,t)=>`${n} kreeg er ${g===1?'een staart':g+' staarten'} bij! Nu heeft hij er ${t}.`,joined:n=>`${n} gaat met je mee! Je vindt hem in het heiligdom.`,and:' en ',
+ medal:f=>`Volgende prijs van vandaag: lantaarn ${f}.`,need:(n,k)=>`Nog ${pl(n,'ziel','zielen')} om ${k} te wekken.`,can:k=>`Je kan ${k} nu wekken!`,end:'De lantaarns gaan maar door. Hoe hoog geraak jij?',nights:n=>`Nachten gespeeld om Tsuki te vinden: ${n} van 7.`,
+ hint:'De vos draait rond zijn lantaarn. Tik om los te laten en grijp de volgende voor het licht uitgaat.',waits:'Heiligdom: er wacht een vos',shrineN:n=>'Heiligdom · '+pl(n,'ziel','zielen'),purse:(n,o)=>`${pl(n,'ziel','zielen')} · ${o} van 9 vossen`,
+ tails:n=>pl(n,'staart','staarten'),souls:n=>pl(n,'ziel','zielen'),nightsOf:n=>`${n} van 7 nachten`,l64:'Lantaarn 64',mine:'Bij jou',wear:'Meenemen',hidden:'Onontdekt',miss:n=>'Nog '+n,wake:'Wekken',
+ dayT:m=>'Vannacht: '+m,dayTxt:'Het parcours blijft de hele dag hetzelfde en verandert om middernacht.',dayBest:n=>`Je beste van vandaag: ${n} punten.`,cloud:'Je voortgang wordt bewaard in je account en volgt je naar andere toestellen.',local:'Je voortgang wordt bewaard op dit toestel.',
+ done:'Volledig',recOf:(x,y)=>`record ${x} van ${y}`,prize:r=>`+${r} zielen`,of:(p,v)=>`${p} van ${v}`,
+ g_souls:v=>`Verzamel ${v} zielen`,g_top:v=>`Bereik lantaarn ${v} in één spel`,g_reach:v=>`Bereik lantaarn ${v}`,g_quick:v=>`Laat ${v} keer los binnen één rondje`,g_dbl:v=>`Maak ${v} dubbele sprongen`,g_score:v=>`Haal ${v} punten in één spel`,g_gold:v=>`Grijp ${v} gouden lantaarns`,g_pure:v=>`Klim ${v} lantaarns zonder een ziel te pakken`,g_streak:v=>`Laat ${v} keer na elkaar snel los`,
+ s_shiro:'De witte vos die aan de klim begon.',s_kuro:'Geboren in de schaduw van een pagode.',s_hibana:'Een vonk die uit een lantaarn ontsnapte.',s_sakura:'Laat zich enkel zien als er bloesem valt.',s_koori:'Kwam met het eerste ijs van de berg.',s_hisui:'Jaden bewaker van een verloren tempel.',s_yurei:'Je kan de maan dwars door hem heen zien.',s_tsuki:'Verschijnt als je zeven verschillende nachten gespeeld hebt. Ze moeten niet na elkaar zijn.',s_kin:'Volgt enkel wie lantaarn 64 haalt in één spel.',
+ m_flock:'De zwerm',d_flock:'Er zijn veel meer kraaien, en ze komen vroeg.',m_souls:'Zielenregen',d_souls:'Bij bijna elke sprong is er een ziel.',m_sway:'Rusteloze lantaarns',d_sway:'Bijna alle lantaarns bewegen.',m_swift:'Snelle nacht',d_swift:'De vos draait sneller.',m_gold:'Gouden lantaarns',d_gold:'De tijd vertraagt vaak.',m_tiny:'Piepkleine lantaarns',d_tiny:'De cirkels zijn kleiner.',
+ z0:'Daken van Kyoto',z1:'Wolkenzee',z2:'Rode maan',z3:'Rijk der geesten',
+ install:'Installeren',ok:'Begrepen',installTxt:'Tik op de deelknop van je browser en kies ‘Zet op beginscherm’. Open het spel één keer via het nieuwe icoon terwijl je online bent. Daarna kan je zonder internet spelen.',offline:'Klaar om offline te spelen.'},
+ja:{_:'日本語',play:'あそぶ',day:'今夜の空',shrine:'神社',close:'閉じる',missions:'お題',paused:'一時停止',pausedTxt:'提灯の火は消えずに待っています。',resume:'つづける',home:'メニュー',again:'もう一度',pause:'一時停止',langs:'言語',
+ aria:'ゲーム画面：タップまたはスペースキーで狐を放す',credit:'「Nueve colas」（九つの尾）は ASHES GAMES のゲームです。',
+ how:'連れている狐で1回のプレイ中に15、30、45、60点と取るたび、120点まで尾が1本ずつ増えます。連続、二段とび、金の提灯で早く届きます。尾が増えるたびに魂を10個もらえ、9本になると狐の色の光跡を残します。',
+ rec:n=>'最高 '+n,dayRec:n=>'今夜の空・最高 '+n,tailAt:n=>`${n}点で尾が増える`,mus:on=>'音楽：'+(on?'オン':'オフ'),fx:on=>'効果音：'+(on?'オン':'オフ'),
+ dbl:p=>'二段とび！ +'+p,streak:(p,m)=>`+${p} 連続 ×${m}`,slow:'時がゆっくり！ +5',fire:'金の炎！ 得点 ×2',saved:'魂が助けてくれた！',life:'命がもう一つ',newTail:n=>`尾が増えた！ ${n}本`,nine:'九つの尾！',maxH:'最高到達点',
+ bestDay:'今夜の自己ベスト！',newRec:'新記録！',crow:'カラスにつかまった',out:'提灯が消えた',lost:'夜に消えた',
+ sum:(f,a)=>`提灯${f}個、魂${a}個を獲得。`,grew:(n,g,t)=>`${n}の尾が${g}本増えて、${t}本になった！`,joined:n=>`${n}が仲間になった！ 神社で会えます。`,and:'と',
+ medal:f=>`今夜の次のごほうび：提灯${f}`,need:(n,k)=>`あと魂${n}個で${k}が目覚めます。`,can:k=>`${k}を目覚めさせられます！`,end:'提灯はまだ続く。どこまで昇れる？',nights:n=>`ツキに会うまで：7夜のうち${n}夜`,
+ hint:'狐は提灯のまわりを回ります。タップで放して、火が消える前に次の提灯へ。',waits:'神社：狐が待っています',shrineN:n=>`神社・魂${n}個`,purse:(n,o)=>`魂${n}個・狐 ${o}/9`,
+ tails:n=>`尾${n}本`,souls:n=>`魂${n}個`,nightsOf:n=>`${n}/7夜`,l64:'提灯64',mine:'いっしょ',wear:'連れていく',hidden:'未発見',miss:n=>`あと${n}個`,wake:'目覚めさせる',
+ dayT:m=>'今夜の空：'+m,dayTxt:'コースは一日中同じで、真夜中に変わります。',dayBest:n=>`今夜の最高：${n}点`,cloud:'進行状況はアカウントに保存され、ほかの端末でも続けられます。',local:'進行状況はこの端末に保存されます。',
+ done:'達成',recOf:(x,y)=>`最高 ${x}/${y}`,prize:r=>`+魂${r}個`,of:(p,v)=>`${p}/${v}`,
+ g_souls:v=>`魂を${v}個集める`,g_top:v=>`1回のプレイで提灯${v}に届く`,g_reach:v=>`提灯${v}に届く`,g_quick:v=>`一周する前に${v}回放す`,g_dbl:v=>`二段とびを${v}回`,g_score:v=>`1回のプレイで${v}点`,g_gold:v=>`金の提灯を${v}個つかむ`,g_pure:v=>`魂を取らずに提灯${v}に届く`,g_streak:v=>`すばやく${v}回続けて放す`,
+ n_shiro:'シロ',n_kuro:'クロ',n_hibana:'ヒバナ',n_sakura:'サクラ',n_koori:'コオリ',n_hisui:'ヒスイ',n_yurei:'ユウレイ',n_tsuki:'ツキ',n_kin:'キン',
+ s_shiro:'最初に昇りはじめた白い狐。',s_kuro:'塔の影で生まれた。',s_hibana:'提灯から逃げ出した火花。',s_sakura:'花びらが舞うときだけ姿を見せる。',s_koori:'初氷とともに山から下りてきた。',s_hisui:'失われた寺を守る翡翠の狐。',s_yurei:'体の向こうに月が見える。',s_tsuki:'七つの夜を遊ぶと現れる。続けて遊ばなくても大丈夫。',s_kin:'1回のプレイで提灯64に届いた人だけについてくる。',
+ m_flock:'カラスの群れ',d_flock:'カラスがとても多く、早くから現れます。',m_souls:'魂の雨',d_souls:'ほとんどのジャンプに魂があります。',m_sway:'揺れる提灯',d_sway:'ほとんどの提灯が動きます。',m_swift:'速い夜',d_swift:'狐が速く回ります。',m_gold:'金の提灯',d_gold:'時がよくゆっくりになります。',m_tiny:'小さな提灯',d_tiny:'回る輪が小さくなります。',
+ z0:'京都の屋根',z1:'雲の海',z2:'赤い月',z3:'霊の国',
+ install:'インストール',ok:'わかりました',installTxt:'ブラウザの共有ボタンから「ホーム画面に追加」を選びます。オンラインで新しいアイコンから一度開けば、あとはオフラインで遊べます。',offline:'オフラインで遊べます。'}
+};
+// idioma secreto: español con duende
+TR.fl={...Object.fromEntries(Object.entries(TR.es).map(([k,v])=>{const f=s=>s.replace(/almas/g,'duendes').replace(/alma/g,'duende').replace(/Almas/g,'Duendes');return [k,typeof v==='function'?(...a)=>f(v(...a)):f(v)]})),
+ _:'Flamenco (¡olé!)',play:'¡Al tablao!',day:'La juerga de hoy',shrine:'El tablao',missions:'Los palos',paused:'¡Silencio!',pausedTxt:'Que se está templando la guitarra.',resume:'¡Arsa!',home:'Al camerino',again:'¡Otra, otra!',close:'Con Dios',
+ mus:on=>'Cante: '+(on?'sí':'no'),fx:on=>'Palmas: '+(on?'sí':'no'),dbl:p=>'¡Doble zapateado! +'+p,streak:(p,m)=>`+${p} ¡olé! ×${m}`,slow:'¡Por soleá! +5',fire:'¡Fuego y arte! Puntos ×2',saved:'¡El duende te salva!',life:'Queda otro bis',newTail:n=>'¡Bata de cola! Ya son '+n,nine:'¡Nueve colas, y olé!',
+ bestDay:'¡Tu mejor juerga de hoy!',newRec:'¡Olé, olé y olé!',crow:'¡Ay, qué quejío! Un cuervo',out:'Se apagó el tablao',lost:'Se fue por bulerías',sum:(f,a)=>pl(f,'farolillo','farolillos')+' y '+pl(a,'duende','duendes')+' en el bolsillo.',joined:n=>`¡${n} se arranca contigo! Está en el tablao.`,
+ hint:'El zorro baila alrededor del farolillo. Toca para soltarlo a compás, antes de que se apague.',waits:'El tablao: un zorro quiere bailar',shrineN:n=>'El tablao · '+pl(n,'duende','duendes'),end:'Los farolillos siguen subiendo. ¡Arte no te falta!',
+ mine:'¡Bailando!',wear:'Sacar a bailar',wake:'¡Arráncate!',dayT:m=>'La juerga de hoy: '+m,dayRec:n=>'La juerga · récord '+n,z0:'Tejados de Triana',z1:'Nubes por alegrías',z2:'Luna gitana',z3:'La cueva del duende',m_swift:'Noche por bulerías',m_flock:'Cuadro de cuervos'};
+let lang='';
+{ const known=['es','en','ca','nl','ja'];let s=null;try{s=localStorage.getItem('nuevecolas.idioma')}catch(e){}
+  lang=TR[s]?s:(navigator.languages||[navigator.language||'es']).map(l=>l.slice(0,2).toLowerCase()).map(l=>['gl','eu'].includes(l)?'es':l).find(l=>known.includes(l))||'en'; }
+const tr=(k,...a)=>{const v=TR[lang][k]??TR.es[k];return typeof v==='function'?v(...a):v};
+const nm=k=>TR[lang]['n_'+k.id]||k.n;
+
 // ---------- progreso guardado ----------
 const skins=[                         // cuerpo, sombra, puntas de cola (2), marcas
-  {id:'shiro',n:'Shiro',p:0,c:['#f6eefb','#dcc3ee','#b670e8','#a35bd6','#f0405a'],d:'El zorro blanco que empezó a subir.'},
-  {id:'kuro',n:'Kuro',p:60,c:['#7f58ab','#5f3e86','#e08bff','#c05bf0','#ffd0ff'],d:'Nació en la sombra de una pagoda.'},
-  {id:'hibana',n:'Hibana',p:100,c:['#ff8a3d','#d9622a','#fff0d8','#ffdca8','#5a1420'],d:'Una chispa que se escapó de un farol.'},
-  {id:'sakura',n:'Sakura',p:150,c:['#ffb3cf','#ee8bb2','#fff','#ffe3ee','#c4205e'],d:'Solo se deja ver cuando caen pétalos.'},
-  {id:'koori',n:'Koori',p:210,c:['#b5ecff','#7fc8ec','#3f8fe0','#2f73c4','#1d3f8f'],d:'Bajó de la montaña con el primer hielo.'},
-  {id:'hisui',n:'Hisui',p:280,c:['#7fe0b0','#4fb98a','#f3ffd8','#d6f5b0','#0f5a45'],d:'Guardián de jade de un templo perdido.'},
-  {id:'yurei',n:'Yurei',p:360,a:.62,c:['#d8fff6','#9fe6dc','#7fffe0','#5fe0d0','#2a8f8f'],d:'Se puede ver la luna a través de él.'},
-  {id:'tsuki',n:'Tsuki',need:'nights',c:['#e8c6ff','#c39be6','#ffd98a','#ffc83d','#7a3cc0'],d:'Aparece tras jugar siete noches distintas. No hace falta que sean seguidas.'},
-  {id:'kin',n:'Kin',need:'nine',c:['#ffd45c','#e6a62c','#fff6d0','#ffe9a0','#b3202c'],d:'Solo sigue a quien llega al farol 64 en una partida.'}];
+  {id:'shiro',n:'Shiro',p:0,c:['#f6eefb','#dcc3ee','#b670e8','#a35bd6','#f0405a']},
+  {id:'kuro',n:'Kuro',p:60,c:['#7f58ab','#5f3e86','#e08bff','#c05bf0','#ffd0ff']},
+  {id:'hibana',n:'Hibana',p:100,c:['#ff8a3d','#d9622a','#fff0d8','#ffdca8','#5a1420']},
+  {id:'sakura',n:'Sakura',p:150,c:['#ffb3cf','#ee8bb2','#fff','#ffe3ee','#c4205e']},
+  {id:'koori',n:'Koori',p:210,c:['#b5ecff','#7fc8ec','#3f8fe0','#2f73c4','#1d3f8f']},
+  {id:'hisui',n:'Hisui',p:280,c:['#7fe0b0','#4fb98a','#f3ffd8','#d6f5b0','#0f5a45']},
+  {id:'yurei',n:'Yurei',p:360,a:.62,c:['#d8fff6','#9fe6dc','#7fffe0','#5fe0d0','#2a8f8f']},
+  {id:'tsuki',n:'Tsuki',need:'nights',c:['#e8c6ff','#c39be6','#ffd98a','#ffc83d','#7a3cc0']},
+  {id:'kin',n:'Kin',need:'nine',c:['#ffd45c','#e6a62c','#fff6d0','#ffe9a0','#b3202c']}];
 const goals=[                         // k: qué se cuenta; run: en una sola partida
-  {k:'souls',v:12,r:10,t:v=>`Recoge ${v} almas`},{k:'top',run:1,v:12,r:10,t:v=>`Llega al farol ${v} en una partida`},{k:'quick',v:25,r:10,t:v=>`Suelta ${v} veces antes de dar una vuelta`},
-  {k:'dbl',v:2,r:15,t:v=>`Haz ${v} saltos dobles`},{k:'score',run:1,v:50,r:15,t:v=>`Consigue ${v} puntos en una partida`},{k:'gold',v:2,r:15,t:v=>`Engánchate a ${v} faroles dorados`},
-  {k:'top',run:1,v:20,r:20,t:v=>`Llega al farol ${v} en una partida`},{k:'souls',v:40,r:20,t:v=>`Recoge ${v} almas`},{k:'pure',run:1,v:10,r:20,t:v=>`Sube ${v} faroles sin coger ningún alma`},
-  {k:'streak',run:1,v:15,r:25,t:v=>`Encadena ${v} sueltas rápidas seguidas`},{k:'score',run:1,v:100,r:25,t:v=>`Consigue ${v} puntos en una partida`},{k:'dbl',v:6,r:25,t:v=>`Haz ${v} saltos dobles`},
-  {k:'gold',v:6,r:25,t:v=>`Engánchate a ${v} faroles dorados`},{k:'top',run:1,v:32,r:30,t:v=>`Llega al farol ${v} en una partida`},{k:'quick',v:120,r:30,t:v=>`Suelta ${v} veces antes de dar una vuelta`}];
-const mods=[{id:'flock',n:'La bandada',d:'Hay muchos más cuervos, y llegan pronto.'},{id:'souls',n:'Lluvia de almas',d:'Hay almas casi en cada salto.'},{id:'sway',n:'Faroles inquietos',d:'Casi todos los faroles se mueven.'},{id:'swift',n:'Noche veloz',d:'El zorro gira más rápido.'},{id:'gold',n:'Faroles de oro',d:'El tiempo se ralentiza a menudo.'},{id:'tiny',n:'Faroles diminutos',d:'Las órbitas son más pequeñas.'}];
+  {k:'souls',v:12,r:10},{k:'top',run:1,v:12,r:10},{k:'quick',v:25,r:10},
+  {k:'dbl',v:2,r:15},{k:'score',run:1,v:50,r:15},{k:'gold',v:2,r:15},
+  {k:'top',run:1,v:20,r:20},{k:'souls',v:40,r:20},{k:'pure',run:1,v:10,r:20},
+  {k:'streak',run:1,v:15,r:25},{k:'score',run:1,v:100,r:25},{k:'dbl',v:6,r:25},
+  {k:'gold',v:6,r:25},{k:'top',run:1,v:32,r:30},{k:'quick',v:120,r:30}];
+const mods=[{id:'flock'},{id:'souls'},{id:'sway'},{id:'swift'},{id:'gold'},{id:'tiny'}];
 const medals=[[10,10],[22,20],[36,40]];  // farol que alcanzar, almas de premio
 const steps=[0,15,30,45,60,75,90,105,120]; // récord de puntos con un zorro para tener 1, 2... 9 colas
 const int=v=>Math.max(0,Math.floor(+v)||0),ls=k=>{try{return localStorage.getItem('nuevecolas.'+k)}catch(e){return null}};
@@ -149,7 +260,7 @@ async function push(){                // copia privada en la cuenta de quien jue
 (async()=>{try{const c=window.claude;if(!c?.use)return;const [db,user]=await Promise.all([c.use('db'),c.use('user')]);const id=db&&user&&await user.id();if(!id)return;doc=db.doc('data/users/'+id+'/partida');dirty=true;push()}catch(e){}})();
 const spent=()=>skins.reduce((t,k)=>t+(k.p&&sv.own.includes(k.id)?k.p:0),0),purse=()=>Math.max(0,sv.earned-spent());
 const own=(id=sv.wear)=>{const h=Math.max(sv.pts[id],id===sv.wear&&(mode==='play'||mode==='pause')?score:0);return steps.filter(v=>h>=v).length}; // colas permanentes
-const goal=m=>{const q=goals[m.i%goals.length],x=1+Math.floor(m.i/goals.length);return {...q,v:q.run?Math.round(q.v*(1+(x-1)*.4)):q.v*x,r:q.r+(x-1)*10}};
+const goal=m=>{const q=goals[m.i%goals.length],x=1+Math.floor(m.i/goals.length);return {...q,t:v=>tr('g_'+q.k,v),v:q.run?Math.round(q.v*(1+(x-1)*.4)):q.v*x,r:q.r+(x-1)*10}};
 const today=()=>{const d=new Date();return [d.getFullYear(),d.getMonth()+1,d.getDate()].map(v=>String(v).padStart(2,'0')).join('-')};
 const dayMod=()=>{const d=new Date();return mods[Math.floor(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)%mods.length]};
 function roll(){if(sv.day.d!==today())sv.day={d:today(),best:0,top:0,got:0}}
@@ -158,7 +269,7 @@ let daily=false,mod='',rnd=Math.random,run={};
 const record=()=>daily?sv.day.best:sv.best,height=()=>daily?sv.day.top:sv.top;
 
 // ---------- estado ----------
-const zones=[{n:'Tejados de Kioto',c:['#120819','#2a1140','#54216b'],m:'#ecd9f5'},{n:'Mar de nubes',c:['#0b0a26','#201a5c','#4b3fa6'],m:'#dfe4ff'},{n:'Luna roja',c:['#1a0614','#4d0f38','#a02a4e'],m:'#ff8a86'},{n:'Reino de los espíritus',c:['#05030c','#150a30','#47157a'],m:'#c9fff4'}];
+const zones=[{c:['#120819','#2a1140','#54216b'],m:'#ecd9f5'},{c:['#0b0a26','#201a5c','#4b3fa6'],m:'#dfe4ff'},{c:['#1a0614','#4d0f38','#a02a4e'],m:'#ff8a86'},{c:['#05030c','#150a30','#47157a'],m:'#c9fff4'}];
 const petals=Array.from({length:calm?0:22},()=>({x:Math.random(),y:Math.random(),v:R(.03,.08),w:R(.8,2),p:R(0,T),r:R(3,5.5)}));
 const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)),blend=(a,b,t)=>{const p=hex(a),q=hex(b);return `rgb(${p.map((v,i)=>Math.round(mix(v,q[i],t)))})`};
 const zc=f=>{const i=Math.min(2,Math.floor(zf));return blend(f(zones[i]),f(zones[i+1]),clamp(zf-i,0,1))};
@@ -188,7 +299,7 @@ function reset(){
 const spin=()=>(mod==='swift'?1.28:1)*mix(2.7,4.3,clamp(top_/60,0,1)),fly=()=>mix(560,700,clamp(top_/60,0,1));
 function place(){const l=L[fox.on];fox.x=l.x+Math.cos(fox.a)*fox.r;fox.y=l.y+Math.sin(fox.a)*fox.r;
   fox.vx=-Math.sin(fox.a)*fox.dir;fox.vy=Math.cos(fox.a)*fox.dir}
-function hud(){$('score').textContent=mode==='menu'?'':score;$('best').textContent=(daily?'Noche de hoy ':'')+(record()?(daily?'· récord ':'Récord ')+record():'');$('tailhud').textContent=mode!=='menu'&&own()<9?'Cola a los '+steps[own()]+' puntos':''}
+function hud(){$('score').textContent=mode==='menu'?'':score;$('lang').hidden=mode!=='menu';$('best').textContent=daily?(record()?tr('dayRec',record()):tr('day')):record()?tr('rec',record()):'';$('tailhud').textContent=mode!=='menu'&&own()<9?tr('tailAt',steps[own()]):''}
 
 // ---------- sonido: todo sintetizado aquí, sin samples ----------
 let ac,A,nextT=0,seqI=0;const opt={mus:true,fx:true};
@@ -267,12 +378,12 @@ const sfx={
 };
 function snd(k,v){if(A&&opt.fx&&ac.state==='running')sfx[k](ac.currentTime+.002,v)}
 function wake(){try{if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();A=build(ac)}if(ac.state!=='running')ac.resume().catch(()=>{})}catch(e){}}
-function opts(){document.querySelectorAll('[data-opt]').forEach(b=>{const k=b.dataset.opt;b.textContent=(k==='mus'?'Música: ':'Efectos: ')+(opt[k]?'sí':'no');b.setAttribute('aria-pressed',opt[k])})}
+function opts(){document.querySelectorAll('[data-opt]').forEach(b=>{const k=b.dataset.opt;b.textContent=tr(k,opt[k]);b.setAttribute('aria-pressed',opt[k])})}
 document.querySelectorAll('[data-opt]').forEach(b=>b.onclick=()=>{const k=b.dataset.opt;opt[k]=!opt[k];if(mode!=='pause')wake();if(A)A[k].gain.setTargetAtTime(opt[k]?(k==='mus'?.8:1):0,ac.currentTime,.03);
   try{localStorage.setItem('nuevecolas.sonido',JSON.stringify(opt))}catch(e){}opts();b.blur()});opts();
 
 // ---------- control ----------
-function begin(d){if(typeof d==='boolean')daily=d;wake();mode='play';reset();$('start').hidden=$('over').hidden=true;if(daily)banner={s:dayMod().n,t:0};$('pause').hidden=false;document.activeElement?.blur();nextT=0;seqI=0}
+function begin(d){if(typeof d==='boolean')daily=d;wake();mode='play';reset();$('start').hidden=$('over').hidden=true;if(daily)banner={s:tr('m_'+dayMod().id),t:0};$('pause').hidden=false;document.activeElement?.blur();nextT=0;seqI=0}
 function pause(){if(mode!=='play')return;mode='pause';$('paused').hidden=false;$('pause').hidden=true;ac?.suspend().catch(()=>{})}
 function resume(){if(mode!=='pause')return;mode='play';$('paused').hidden=true;$('pause').hidden=false;wake();document.activeElement?.blur()}
 $('pause').onclick=pause;$('res').onclick=resume;
@@ -280,7 +391,7 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden){pause();ac
 function tap(){
   if(mode==='pause')return resume();
   wake();
-  if(!$('shrine').hidden)return;if($('splash').className!=='off'){$('splash').className='off';return}
+  if(!$('shrine').hidden||!$('langs').hidden)return;if($('splash').className!=='off'){$('splash').className='off';return}
   if(mode==='menu')return $('howto').hidden?begin(false):void($('howto').hidden=true);
   if(mode==='over'){if(time-deadAt>.6)begin();return}
   if(fox.on<0||fox.fall)return;
@@ -289,7 +400,7 @@ function tap(){
 $('go').onclick=()=>begin(false);$('day').onclick=()=>begin(true);$('again').onclick=()=>begin();
 $('home').onclick=()=>{mode='menu';daily=false;reset();$('over').hidden=true;$('start').hidden=false;menu()};
 cv.addEventListener('pointerdown',e=>{e.preventDefault();tap()});
-addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('shrine').hidden)return shut();if(e.code==='KeyP'||e.code==='Escape'){mode==='pause'?resume():pause();return}
+addEventListener('keydown',e=>{if(e.code==='Escape'&&!$('langs').hidden){$('langs').hidden=true;return}if(e.code==='Escape'&&!$('shrine').hidden)return shut();if(e.code==='KeyP'||e.code==='Escape'){mode==='pause'?resume():pause();return}
   if((e.code==='Space'||e.code==='ArrowUp'||e.code==='Enter')&&!e.repeat&&e.target.tagName!=='BUTTON'){e.preventDefault();tap()}});
 
 function burst(x,y,n,col,sp){if(calm)n=Math.min(n,3);for(let i=0;i<n;i++){const a=R(0,T),s=R(.3,1)*sp;parts.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,t:0,d:R(.4,.9),r:R(1.5,4),col})}}
@@ -304,11 +415,11 @@ function grab(i){
     combo=quick?Math.min(combo+1,8):1;
     const m=(1+Math.floor(combo/3))*(before===9?2:1),pts=gain*m*(gain>1?2:1);
     score+=pts;top_=i;if(!run.souls)run.pure=i;if(gain>1)run.dbl++;if(l.gold)run.gold++;if(quick){run.quick++;run.streak=Math.max(run.streak,++run.seq)}else run.seq=0;
-    say(l.x,l.y-l.r-12,gain>1?'¡Doble salto! +'+pts:m>1?'+'+pts+' racha ×'+m:'+'+pts,m>1||gain>1?'#ffd98a':'#f6eefb');
+    say(l.x,l.y-l.r-12,gain>1?tr('dbl',pts):m>1?tr('streak',pts,m):'+'+pts,m>1||gain>1?'#ffd98a':'#f6eefb');
     snd('grab',combo);if(gain>1)snd('twice');
-    if(l.gold){slow=5;score+=5;say(l.x,l.y+l.r+26,'¡Tiempo lento! +5','#ffd98a');burst(l.x,l.y,22,'#ffd98a',200);snd('gold')}
-    const z=Math.min(3,Math.floor(top_/16));if(z>zone){zone=z;banner={s:zones[z].n,t:0};snd('zone')}
-    if(tails()===9&&before<9){say(l.x,l.y+l.r+48,'¡Fuego dorado! Puntos ×2','#ffd98a');snd('ready')}
+    if(l.gold){slow=5;score+=5;say(l.x,l.y+l.r+26,tr('slow'),'#ffd98a');burst(l.x,l.y,22,'#ffd98a',200);snd('gold')}
+    const z=Math.min(3,Math.floor(top_/16));if(z>zone){zone=z;banner={s:tr('z'+z),t:0};snd('zone')}
+    if(tails()===9&&before<9){say(l.x,l.y+l.r+48,tr('fire'),'#ffd98a');snd('ready')}
     while(L.length<i+9)add();
   }else snd('back');
   burst(f.x,f.y,10,'#ff9a5c',130);f.turn=0;hud();
@@ -316,7 +427,7 @@ function grab(i){
 function lose(why){
   if(shield){                          // cinco almas = una segunda oportunidad
     shield=false;bag=0;const i=fox.last??0,l=L[i];l.fuse=1;fox.fall=false;fox.on=i;fox.r=l.r;fox.turn=0;combo=0;fox.blink=1.2;
-    place();fox.trail.forEach(p=>{p.x=fox.x;p.y=fox.y});burst(fox.x,fox.y,24,'#a8e6ff',220);say(l.x,l.y-l.r-14,'¡Las almas te salvan!','#a8e6ff');snd('save');return}
+    place();fox.trail.forEach(p=>{p.x=fox.x;p.y=fox.y});burst(fox.x,fox.y,24,'#a8e6ff',220);say(l.x,l.y-l.r-14,tr('saved'),'#a8e6ff');snd('save');return}
   mode='over';deadAt=time;shake=calm?0:10;burst(fox.x,fox.y,26,'#f0405a',240);snd('lose');$('pause').hidden=true;slow=0;
   finish(why);
   hud();setTimeout(()=>{if(mode==='over')$('over').hidden=false},650);
@@ -332,36 +443,43 @@ function finish(why){                 // reparte premios y actualiza el progreso
   if(n===9)sv.nine=true;const fresh=skins.filter(k=>k.need&&!sv.own.includes(k.id)&&has(k));fresh.forEach(k=>sv.own.push(k.id));
   const w=skins.find(k=>k.id===sv.wear),t0=own();sv.pts[w.id]=Math.max(sv.pts[w.id],score);const t1=own();won+=(t1-t0)*10;
   sv.earned+=won;save();
-  $('why').textContent=rec?(daily?'¡Tu mejor de hoy!':'¡Nuevo récord!'):why;$('fin').textContent=score;
-  $('sum').textContent=top_+(top_===1?' farol':' faroles')+' y '+won+(won===1?' alma ganada.':' almas ganadas.');
-  list($('overmis'),[tailRow(w),...rows]);$('next').textContent=t1>t0?'¡A '+w.n+' le ha crecido '+(t1-t0===1?'una cola':t1-t0+' colas')+'! Ya tiene '+t1+'.':fresh.length?'¡'+fresh.map(k=>k.n).join(' y ')+' se une a ti! Está en el santuario.':aim();
+  $('why').textContent=rec?(daily?tr('bestDay'):tr('newRec')):why;$('fin').textContent=score;
+  $('sum').textContent=tr('sum',top_,won);
+  list($('overmis'),[tailRow(w),...rows]);$('next').textContent=t1>t0?tr('grew',nm(w),t1-t0,t1):fresh.length?tr('joined',fresh.map(nm).join(tr('and'))):aim();
 }
 function tailRow(k){                   // barra hacia la siguiente cola permanente
-  const t=own(k.id),x=sv.pts[k.id];return t===9?[{v:1,e:'Completo',t:()=>k.n+': nueve colas'},1]:[{v:steps[t],e:'récord '+x+' de '+steps[t],t:()=>k.n+': '+(t===1?'1 cola':t+' colas')},x]}
+  const t=own(k.id),x=sv.pts[k.id];return t===9?[{v:1,e:tr('done'),t:()=>nm(k)+': '+tr('tails',9)},1]:[{v:steps[t],e:tr('recOf',x,steps[t]),t:()=>nm(k)+': '+tr('tails',t)},x]}
 const has=k=>k.need==='nights'?sv.nights>=7:k.need==='nine'?sv.nine:false;
 function aim(){                       // lo siguiente que tienes a tiro
-  if(daily&&sv.day.got<3)return 'Próximo premio de hoy: farol '+medals[sv.day.got][0]+'.';
-  const k=skins.find(k=>k.p&&!sv.own.includes(k.id));if(k){const f=k.p-purse();return f>0?(f===1?'Te falta 1 alma':'Te faltan '+f+' almas')+' para despertar a '+k.n+'.':'¡Ya puedes despertar a '+k.n+'!'}
-  return sv.own.includes('tsuki')?'Los faroles siguen subiendo. ¿Hasta dónde llegas?':'Noches jugadas para encontrar a Tsuki: '+sv.nights+' de 7.'}
-function list(ul,rows){ul.replaceChildren(...rows.map(([q,p])=>{const li=document.createElement('li'),a=document.createElement('span'),e=document.createElement('em'),u=document.createElement('u'),ok=p>=q.v;a.textContent=q.t(q.v);e.textContent=q.e?q.e:ok?'+'+q.r+' almas':p+' de '+q.v;u.style.setProperty('--p',p/q.v*100+'%');if(ok)li.className='ok';li.append(a,e,u);return li}))}
+  if(daily&&sv.day.got<3)return tr('medal',medals[sv.day.got][0]);
+  const k=skins.find(k=>k.p&&!sv.own.includes(k.id));if(k){const f=k.p-purse();return f>0?tr('need',f,nm(k)):tr('can',nm(k))}
+  return sv.own.includes('tsuki')?tr('end'):tr('nights',sv.nights)}
+function list(ul,rows){ul.replaceChildren(...rows.map(([q,p])=>{const li=document.createElement('li'),a=document.createElement('span'),e=document.createElement('em'),u=document.createElement('u'),ok=p>=q.v;a.textContent=q.t(q.v);e.textContent=q.e?q.e:ok?tr('prize',q.r):tr('of',p,q.v);u.style.setProperty('--p',p/q.v*100+'%');if(ok)li.className='ok';li.append(a,e,u);return li}))}
 function menu(){
   const m=dayMod(),can=skins.some(k=>k.p&&!sv.own.includes(k.id)&&k.p<=purse());
-  $('hint').textContent=sv.runs?aim():'El zorro gira en su farol. Toca para soltarlo y engánchalo al siguiente antes de que se apague.';
-  $('dayname').textContent=m.n;$('daymed').innerHTML=medals.map((_,i)=>`<i class="${i<sv.day.got?'on':''}"></i>`).join('');
-  $('toshrine').textContent=can?'Santuario: un zorro te espera':'Santuario · '+purse()+(purse()===1?' alma':' almas');$('toshrine').classList.toggle('new',can);
+  $('hint').textContent=sv.runs?aim():tr('hint');
+  $('dayname').textContent=tr('m_'+m.id);$('daymed').innerHTML=medals.map((_,i)=>`<i class="${i<sv.day.got?'on':''}"></i>`).join('');
+  $('toshrine').textContent=can?tr('waits'):tr('shrineN',purse());$('toshrine').classList.toggle('new',can);
   if(!$('shrine').hidden)shrine();if(mode==='menu')hud()}
 const ASH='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'; // puntos del logo original: x, y, opacidad
 let sel='shiro';
 function shrine(){
-  const n=purse();$('purse').textContent=(n===1?'1 alma':n+' almas')+' · '+sv.own.length+' de 9 zorros';
-  if(!$('grid').children.length)skins.forEach(k=>{const b=document.createElement('button'),c=document.createElement('canvas'),t=document.createElement('div'),u=document.createElement('span');c.width=250;c.height=200;b.append(c,t,u);t.textContent=k.n;b.onclick=()=>{sel=k.id;shrine()};$('grid').append(b)});
-  [...$('grid').children].forEach((b,i)=>{const k=skins[i],mine=sv.own.includes(k.id),n=own(k.id),c=b.firstChild;if(c.dataset.n!=n){c.dataset.n=n;portrait(c,k,n)}b.className=mine?'':'no';b.setAttribute('aria-pressed',k.id===sel);b.lastChild.textContent=mine?(n===1?'1 cola':n+' colas'):k.p?k.p+' almas':k.need==='nights'?Math.min(7,sv.nights)+' de 7 noches':'Farol 64'});
-  const k=skins.find(k=>k.id===sel),mine=sv.own.includes(sel),b=$('buy');$('desc').textContent=k.d;list($('tailbar'),mine?[tailRow(k)]:[]);
-  b.disabled=mine?sv.wear===sel:!k.p||k.p>n;b.textContent=mine?(sv.wear===sel?'Contigo':'Llevar'):!k.p?'Por descubrir':k.p>n?'Faltan '+(k.p-n):'Despertar';
+  const n=purse();$('purse').textContent=tr('purse',n,sv.own.length);
+  if(!$('grid').children.length)skins.forEach(k=>{const b=document.createElement('button'),c=document.createElement('canvas'),t=document.createElement('div'),u=document.createElement('span');c.width=250;c.height=200;b.append(c,t,u);b.onclick=()=>{sel=k.id;shrine()};$('grid').append(b)});
+  [...$('grid').children].forEach((b,i)=>{const k=skins[i],mine=sv.own.includes(k.id),n=own(k.id),c=b.firstChild;if(c.dataset.n!=n){c.dataset.n=n;portrait(c,k,n)}b.children[1].textContent=nm(k);b.className=mine?'':'no';b.setAttribute('aria-pressed',k.id===sel);b.lastChild.textContent=mine?tr('tails',n):k.p?tr('souls',k.p):k.need==='nights'?tr('nightsOf',Math.min(7,sv.nights)):tr('l64')});
+  const k=skins.find(k=>k.id===sel),mine=sv.own.includes(sel),b=$('buy');$('desc').textContent=tr('s_'+k.id);list($('tailbar'),mine?[tailRow(k)]:[]);
+  b.disabled=mine?sv.wear===sel:!k.p||k.p>n;b.textContent=mine?(sv.wear===sel?tr('mine'):tr('wear')):!k.p?tr('hidden'):k.p>n?tr('miss',k.p-n):tr('wake');
   list($('mis'),sv.mis.map(m=>[goal(m),m.p]));
-  const m=dayMod();$('dayh').textContent='Noche de hoy: '+m.n;$('daytxt').textContent=m.d+' El recorrido es el mismo todo el día y cambia a medianoche.'+(sv.day.best?' Tu mejor de hoy: '+sv.day.best+' puntos.':'');
-  list($('goals'),medals.map(([v,r])=>[{v,r,t:v=>`Llega al farol ${v}`},Math.min(v,sv.day.top)]));
-  $('where').textContent=synced?'Tu progreso se guarda en tu cuenta y te sigue a otros dispositivos.':'Tu progreso se guarda en este dispositivo.'}
+  const m=dayMod();$('dayh').textContent=tr('dayT',tr('m_'+m.id));$('daytxt').textContent=tr('d_'+m.id)+' '+tr('dayTxt')+(sv.day.best?' '+tr('dayBest',sv.day.best):'');
+  list($('goals'),medals.map(([v,r])=>[{v,r,t:v=>tr('g_reach',v)},Math.min(v,sv.day.top)]));
+  $('where').textContent=tr(synced?'cloud':'local')}
+function setLang(k,keep=true){lang=k;if(keep)try{localStorage.setItem('nuevecolas.idioma',k)}catch(e){}
+  document.documentElement.lang=k==='fl'?'es':k;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=tr(e.dataset.t));
+  $('c').setAttribute('aria-label',tr('aria'));$('pause').setAttribute('aria-label',tr('pause'));$('shrine').setAttribute('aria-label',tr('shrine'));
+  $('lang').textContent=k==='ja'?'日本語':k==='fl'?'¡Olé!':k.toUpperCase();$('lang').setAttribute('aria-label',tr('langs')+': '+tr('_'));
+  $('langlist').replaceChildren(...Object.keys(TR).map(c=>{const b=document.createElement('button');b.textContent=TR[c]._;b.lang=c==='fl'?'es':c;b.setAttribute('aria-pressed',c===k);b.onclick=()=>{setLang(c);$('langs').hidden=true};return b}));
+  opts();menu();hud()}
+$('lang').onclick=()=>$('langs').hidden=false;$('langs').onclick=e=>{if(e.target===$('langs'))$('langs').hidden=true};
 function intro(){
   if($('splash').className==='off')return;try{localStorage.setItem('nuevecolas.intro','1')}catch(e){}
                        // la ceniza sube, forma el logo de ASHES GAMES y se deshace hacia la noche
@@ -400,12 +518,12 @@ function step(dt){
       const px=f.x,py=f.y;f.x+=f.vx*dt;f.y+=f.vy*dt;
       if(!f.fall)for(let i=0;i<L.length;i++){const l=L[i];if(i!==f.from&&l.fuse>0&&Math.hypot(f.x-l.x,f.y-l.y)<l.r+10){grab(i);break}}
       if(f.on<0){
-        for(const c of crows)if(!f.fall&&Math.hypot(f.x-c.x,f.y-c.y)<22){lose('Te pilló un cuervo');break}
-        if(mode==='play'&&f.on<0&&(Math.abs(f.x)>250||f.y>cam+vh/2+50||f.y<cam-vh/2-70))lose(f.fall?'Se apagó el farol':'Se perdió en la noche');
+        for(const c of crows)if(!f.fall&&Math.hypot(f.x-c.x,f.y-c.y)<22){lose(tr('crow'));break}
+        if(mode==='play'&&f.on<0&&(Math.abs(f.x)>250||f.y>cam+vh/2+50||f.y<cam-vh/2-70))lose(f.fall?tr('out'):tr('lost'));
       }
     }
     if(mode==='play')souls=souls.filter(s=>{if(Math.hypot(f.x-s.x,f.y-s.y)>30)return true;run.souls++;
-      if(!shield&&++bag>=5){shield=true;say(s.x,s.y-20,'Segunda vida lista','#a8e6ff');snd('ready')}else{if(shield)score++;snd('soul',bag)}
+      if(!shield&&++bag>=5){shield=true;say(s.x,s.y-20,tr('life'),'#a8e6ff');snd('ready')}else{if(shield)score++;snd('soul',bag)}
       score++;hud();burst(s.x,s.y,8,'#a8e6ff',110);return false});
     const want=Math.atan2(f.vy,f.vx);let d=(want-f.ang)%T;if(d>Math.PI)d-=T;if(d<-Math.PI)d+=T;f.ang+=d*(1-Math.exp(-20*dt));
     f.blink=Math.max(0,f.blink-dt);
@@ -416,7 +534,7 @@ function step(dt){
     const dx=p.x-t.x,dy=p.y-t.y,D=Math.hypot(dx,dy)||1,m=i?3.4:9;if(D>m){t.x+=dx*(1-m/D);t.y+=dy*(1-m/D)}p=t});
   parts=parts.filter(q=>(q.t+=dt)<q.d);parts.forEach(q=>{q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=60*dt});
   texts=texts.filter(q=>(q.t+=dt)<1.3);
-  if(mode==='play'&&own()>grown){grown=own();say(f.x,f.y+44,grown===9?'¡Nueve colas!':'¡Nueva cola! Ya son '+grown,'#d9a6ff');snd('tail');hud()}
+  if(mode==='play'&&own()>grown){grown=own();say(f.x,f.y+44,grown===9?tr('nine'):tr('newTail',grown),'#d9a6ff');snd('tail');hud()}
   if(mode==='play'){const low=cam+vh;souls=souls.filter(s=>s.y<low);crows=crows.filter(s=>s.y<low)}
   shake*=Math.exp(-7*dt);zf=mix(zf,zone,1-Math.exp(-1.2*dt));if(banner&&(banner.t+=dt)>2.6)banner=null;
   petals.forEach(p=>{p.y+=p.v*dt;p.x+=Math.sin(time*p.w+p.p)*.03*dt-.012*dt});
@@ -528,7 +646,7 @@ function draw(){
   if(fox.on>=0&&mode==='play'){        // guía de puntería, se desvanece al subir
     const al=top_<6?.8:top_<14?.4:.16,len=top_<14?150:80;g.fillStyle='#fff';for(let i=1;i<len/14;i++){g.globalAlpha=al*(1-i*14/len);g.beginPath();g.arc(fox.x+fox.vx*(i*14+14),fox.y+fox.vy*(i*14+14),2.2,0,T);g.fill()}g.globalAlpha=1}
   L.forEach((l,i)=>{if(l.y>cam-vh/2-80&&l.y<cam+vh/2+80)lantern(l,i)});
-  if(height()>5&&height()>top_&&L[height()]&&mode!=='menu'){const y=L[height()].y;g.strokeStyle='#ffd98a99';g.lineWidth=1.5;g.setLineDash([8,8]);g.beginPath();g.moveTo(-vw/2,y);g.lineTo(vw/2,y);g.stroke();g.setLineDash([]);g.fillStyle='#ffd98a';g.textAlign='left';g.font='700 14px "Zen Maru Gothic",system-ui';g.fillText('Tu altura máxima',-vw/2+12,y-8)}
+  if(height()>5&&height()>top_&&L[height()]&&mode!=='menu'){const y=L[height()].y;g.strokeStyle='#ffd98a99';g.lineWidth=1.5;g.setLineDash([8,8]);g.beginPath();g.moveTo(-vw/2,y);g.lineTo(vw/2,y);g.stroke();g.setLineDash([]);g.fillStyle='#ffd98a';g.textAlign='left';g.font='700 14px "Zen Maru Gothic",system-ui';g.fillText(tr('maxH'),-vw/2+12,y-8)}
   souls.forEach(drawSoul);crows.forEach(drawCrow);if(mode!=='over')drawFox();
   parts.forEach(q=>{g.globalAlpha=1-q.t/q.d;g.fillStyle=q.col;g.beginPath();g.arc(q.x,q.y,q.r,0,T);g.fill()});g.globalAlpha=1;
   g.textAlign='center';g.lineJoin='round';texts.forEach(q=>{g.font='400 19px "Potta One",system-ui';g.globalAlpha=clamp(2.6-q.t*2,0,1);const y=q.y-(calm?0:q.t*22);g.lineWidth=5;g.strokeStyle='#120819';g.strokeText(q.s,q.x,y);g.fillStyle=q.col;g.fillText(q.s,q.x,y)});g.globalAlpha=1;
@@ -548,13 +666,13 @@ let ask=null;
   addEventListener('beforeinstallprompt',e=>{e.preventDefault();ask=e;b.hidden=framed});
   addEventListener('appinstalled',()=>{b.hidden=true;ask=null});
   b.onclick=async()=>{if(ask){const e=ask;ask=null;await e.prompt();const c=await e.userChoice;if(c.outcome==='accepted')b.hidden=true;return}
-    $('howtxt').textContent='Pulsa el botón Compartir del navegador y elige «Añadir a pantalla de inicio». Ábrelo una vez desde el icono nuevo con conexión y ya podrás jugar sin internet.';$('howto').hidden=false};
+    $('howto').hidden=false};
   $('howok').onclick=()=>$('howto').hidden=true;
-  const ready=()=>{const o=$('offline');if(ls('offline'))return;o.textContent='Listo para jugar sin conexión.';o.hidden=false;try{localStorage.setItem('nuevecolas.offline','1')}catch(e){}setTimeout(()=>o.hidden=true,6000)};
+  const ready=()=>{const o=$('offline');if(ls('offline'))return;o.textContent=tr('offline');o.hidden=false;try{localStorage.setItem('nuevecolas.offline','1')}catch(e){}setTimeout(()=>o.hidden=true,6000)};
   if('serviceWorker'in navigator&&/^http/.test(location.protocol))navigator.serviceWorker.register('sw.js').then(()=>navigator.serviceWorker.ready).then(ready).catch(()=>{});
   if(app)navigator.storage?.persist?.().catch(()=>{});
 }
-resize();reset();menu();requestAnimationFrame(t=>{prev=t;loop(t)});
+resize();reset();setLang(lang,false);requestAnimationFrame(t=>{prev=t;loop(t)});
 /*TEST*/
 }
 </script></body></html>
