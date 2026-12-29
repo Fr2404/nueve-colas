@@ -1161,7 +1161,7 @@ addEventListener('beforeinstallprompt', e => { e.preventDefault(); askInstall = 
 addEventListener('appinstalled', () => { canInstall = false; askInstall = null; $('instB').hidden = true; });
 $('instB').onclick = async () => { if (!askInstall) return view('vInst'); askInstall.prompt(); await askInstall.userChoice; askInstall = null; canInstall = false; $('instB').hidden = true; };
 if ('serviceWorker' in navigator && isSecureContext) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(async () => { // el traje pesa: se guarda aparte, tras el menú
-  for (let i = 0; i < 600; i++) { if (await caches.match('nivel.txt')) { $('off').hidden = false; return; } if (i === 5) fetch('nivel.txt').catch(() => {}); await new Promise(r => setTimeout(r, 1000)); }
+  for (let i = 0; i < 600; i++) { if (await caches.match('nivel.txt')) { $('off').hidden = false; return; } if (i === 3) (loadSuit() || Promise.resolve()).catch(() => {}).then(() => fetch('nivel.txt')).catch(() => {}); /* cuando el traje ya ha bajado, sale de la caché del navegador */ await new Promise(r => setTimeout(r, 1000)); }
 }).catch(() => {});
 const VIEWS = ['vMain', 'vOpts', 'vLang', 'vCred', 'vInst'];
 function view(id) { for (const v of VIEWS) $(v).hidden = v !== id; $('logo').hidden = id !== 'vMain' && innerHeight < 760; ($(id).querySelector('[aria-current=true]') || $(id).querySelector('button:not([hidden]),input'))?.focus({preventScroll: true}); $('menu').scrollTop = 0; }
