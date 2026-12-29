@@ -1,6 +1,6 @@
 // Guarda el juego en el dispositivo para jugar sin conexión.
 // Si cambia cualquier archivo, cambia VERSION (o TRAJE si cambia nivel.txt) para que llegue la actualización.
-const VERSION='bathrooms-d9aaea7a', TRAJE='bathrooms-traje-20d51165';
+const VERSION='bathrooms-bb82b7a9', TRAJE='bathrooms-traje-20d51165';
 const FILES=["./", "manifest.webmanifest", "icono.png", "icono-192.png", "apple-touch-icon.png", "lib/three.module.min.js", "lib/loaders/GLTFLoader.js", "lib/utils/SkeletonUtils.js", "lib/utils/BufferGeometryUtils.js", "lib/vt323.woff2", "lib/special-elite.woff2", "lib/reenie-beanie.woff2", "lib/archivo.woff2"];
 self.addEventListener('install',e=>e.waitUntil(caches.open(VERSION).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'no-cache'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(n=>n.startsWith('bathrooms-')&&n!==VERSION&&n!==TRAJE).map(n=>caches.delete(n)))).then(()=>self.clients.claim())));
