@@ -563,7 +563,7 @@ void fixture(Hit h,vec3 p,float fp,inout vec3 alb,inout vec3 emi,inout float glo
     bool mine=all(equal(ivec2(uCab.xy),h.wall)); vec3 alb0=alb,n0=n; float gl0=gloss;
     vec2 O=vec2(.72,2.14); vec2 b=vec2(abs(k.x),k.y)-O; float e=max(b.x,b.y);
     alb*=1.-.4*smoothstep(.22,.08,e);
-    if(e<.09&&e>=0.){float q=(e-.045)/.045; vec2 d=b.x>b.y?vec2(sign(k.x),0):vec2(0,1); n=normalize(N+(T*d.x+V*d.y)*q*.8); alb=vec3(.42,.44,.40)*(.75+.35*dirt); gloss=.55;}
+    if(e<.09&&e>=0.){float q=(e-.045)/.045; vec2 d=b.x>b.y?vec2(1,0)*sign(k.x):vec2(0,1); n=normalize(N+(T*d.x+V*d.y)*q*.8); alb=vec3(.42,.44,.40)*(.75+.35*dirt); gloss=.55;}
     if(e<0.){
       vec2 q=k+slope*.20; float in_=max(abs(q.x)-O.x,q.y-O.y);
       if(q.y<0.){alb=vec3(.20,.21,.19)*(.7+.3*step(.5,fract(k.x*14.))); n=V; gloss=.4;}
