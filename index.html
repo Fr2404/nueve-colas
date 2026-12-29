@@ -9,7 +9,7 @@
 <meta name="theme-color" content="#14160f"><link rel="icon" href="icono.png">
 <meta name="claude:search" content="Bathrooms, juego de terror en primera persona para navegador de ASHES GAMES. Quien juega recibe un expediente y baja a un laberinto infinito de baños para cerrar llaves de paso en cinco plantas de un nivel del que nadie ha vuelto. Espacios liminales, estilo backrooms, efecto de cinta VHS, menú con opciones y seis idiomas.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500..800&family=VT323&family=Special+Elite&family=Reenie+Beanie&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500..800&family=VT323&family=Special+Elite&family=Reenie+Beanie&display=swap" media="print" onload="this.media='all'">
 <style>
 /* Una sola paleta: azulejo verdoso, tubo fluorescente y rótulos de cinta VHS */
 :root{color-scheme:dark;--ink:#f1f3e6;--dim:#c3c8b0;--dark:#14160f}
@@ -735,7 +735,7 @@ void main(){
 }`}));
 world.frustumCulled = false; world.renderOrder = -1; scene.add(world);
 // Tres variantes: la mínima (menú), la del juego (ruedas y ascensor) y la del laboratorio. Cada una se prepara sin parar la anterior
-const variant = d => { const m = world.material.clone(); m.uniforms = U; m.defines = d; return m; }, liteMat = world.material, gameMat = variant({FIX: 1}), labMat = variant({FIX: 1, LAB: 1}); let gameReady = false, labReady = false;
+const variant = d => { const m = world.material.clone(); m.uniforms = U; m.defines = d; return m; }, WIN = /Windows/.test(navigator.userAgent), labMat = variant({FIX: 1, LAB: 1}), gameMat = WIN ? variant({FIX: 1}) : labMat, liteMat = WIN ? world.material : labMat; let gameReady = !WIN, labReady = !WIN; world.material = liteMat;
 
 // Cinta VHS: luma blanda, color corrido, tracking, dropouts y ruido de cabezal
 const P = {uImg: {value: target3d.texture}, uRes: {value: new THREE.Vector2()}, uTime: U.uTime, uFear: {value: 0}, uDead: {value: 0}, uSwirl: {value: 0}, uMove: {value: 1}, uGlitch: {value: 0}, uVhs: {value: 1}};
@@ -1523,10 +1523,12 @@ const hold = on => { $('go').disabled = $('fileB').disabled = on; $('wait').hidd
 $('c').addEventListener('webglcontextlost', e => { e.preventDefault(); warm = false; hold(true); $('wait').textContent = {es: 'La gráfica se ha reiniciado. Recarga la página.', ca: 'La gràfica s’ha reiniciat. Recarrega la pàgina.', fr: 'La carte graphique a redémarré. Rechargez la page.', de: 'Die Grafik wurde neu gestartet. Lade die Seite neu.', pt: 'A placa gráfica reiniciou. Recarrega a página.'}[conf.lang] || 'The graphics card restarted. Reload the page.'; });
 renderer.debug.checkShaderErrors = false; hold(true);
 const prep = m => { const only = new THREE.Scene(); only.add(new THREE.Mesh(full, m)); renderer.setRenderTarget(target3d); const p = renderer.compileAsync(only, camera, scene); renderer.setRenderTarget(null); return p; };
-let gameWait;
-{ renderer.setRenderTarget(target3d); const a = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); const b = renderer.compileAsync(postScene, postCam);
+let gameWait = Promise.resolve();
+const wake = () => { if (renderer.getContext().isContextLost()) return; hold(false); warm = true; last = performance.now(); view('vMain'); setTimeout(loadSuit, 1200); };
+if (!WIN) requestAnimationFrame(() => setTimeout(wake, 60)); // móvil, Mac y Linux: una sola variante, sin esperas, y con el menú ya pintado
+else { renderer.setRenderTarget(target3d); const a = renderer.compileAsync(scene, camera); renderer.setRenderTarget(null); const b = renderer.compileAsync(postScene, postCam);
   gameWait = prep(gameMat).then(() => { gameReady = true; prep(labMat).then(() => labReady = true); });
-  Promise.all([a, b]).then(() => { if (renderer.getContext().isContextLost()) return; hold(false); warm = true; last = performance.now(); view('vMain'); setTimeout(loadSuit, 1200); }); }
+  Promise.all([a, b]).then(wake); }
 </script>
 <script>
 addEventListener('error', () => { const g = document.getElementById('go'); if (g.disabled) { const es = /^(es|ca)/.test(navigator.language); g.textContent = es ? 'No se ha podido cargar' : 'Could not load'; document.getElementById('help').textContent = es ? 'Recarga la página. Este juego necesita WebGL 2.' : 'Reload the page. This game needs WebGL 2.'; } });
