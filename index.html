@@ -406,7 +406,7 @@ function setHole(nx, nz, p, x, y, z, w, h) { // normal, distancia al origen, cen
   glassPlane.normal.set(-nx, 0, -nz); glassPlane.constant = p; glassHole.position.set(x + nx * .004, y, z + nz * .004); glassHole.rotation.y = Math.atan2(nx, nz); glassHole.scale.set(w, h, 1); glassHole.visible = true;
 }
 const U = {
-  uMap: {value: mapTex}, uDoor: {value: doorTexture()}, uCam: {value: new THREE.Vector3()}, uRot: {value: new THREE.Matrix3()},
+  uMap: {value: mapTex}, uOne: {value: 1}, uDoor: {value: doorTexture()}, uCam: {value: new THREE.Vector3()}, uRot: {value: new THREE.Matrix3()},
   uTan: {value: new THREE.Vector2()}, uPx: {value: .002}, uTime: {value: 0}, uLight: {value: 0},
   uGhost: {value: new THREE.Vector4()}, uHasGlb: {value: 0}, uTurn: {value: 0}, uDisp: {value: null}, uCab: {value: new THREE.Vector4(0, 0, 0, 0)}, uCabN: {value: new THREE.Vector2(0, 1)}, uOpen: {value: 0}, uCover: {value: 0}, uLabTex: {value: labTex}, uLab: {value: 0}, uSuit: {value: 0}, uMir: {value: new THREE.Vector4()}, uEcho: {value: new THREE.Vector4()}, uConv: {value: 0}, uAlarm: {value: 0}, uCabLight: {value: 1}, uShaft: {value: new THREE.Vector2()}
 };
@@ -417,7 +417,7 @@ const world = new THREE.Mesh(full, new THREE.ShaderMaterial({
   fragmentShader: `
 precision highp float; precision highp int;
 in vec2 q; out vec4 o;
-uniform sampler2D uMap,uDoor,uDisp; uniform vec4 uCab; uniform sampler2D uLabTex; uniform float uLab,uConv,uAlarm,uSuit; uniform vec4 uMir,uEcho; float gDeep=0.,gMir=0.; uniform vec2 uCabN,uShaft; uniform float uOpen,uCover,uCabLight; uniform vec3 uCam; uniform mat3 uRot; uniform vec2 uTan; uniform float uPx,uTime,uLight,uHasGlb,uTurn; uniform vec4 uGhost;
+uniform sampler2D uMap,uDoor,uDisp; uniform vec4 uCab; uniform sampler2D uLabTex; uniform float uLab,uConv,uAlarm,uSuit; uniform int uOne; /* siempre 1: impide que Direct3D desenrolle los bucles */ uniform vec4 uMir,uEcho; float gDeep=0.,gMir=0.; uniform vec2 uCabN,uShaft; uniform float uOpen,uCover,uCabLight; uniform vec3 uCam; uniform mat3 uRot; uniform vec2 uTan; uniform float uPx,uTime,uLight,uHasGlb,uTurn; uniform vec4 uGhost;
 const float C=${CELL.toFixed(2)}, H=${HEIGHT.toFixed(2)};
 vec4 cell(ivec2 c){return texelFetch(uMap,c&${WINDOW - 1},0);}
 vec3 gRay; // rayo actual, para dar profundidad a los huecos de la pared
@@ -434,7 +434,7 @@ Hit trace(vec3 ro,vec3 rd,float far,int steps){
   ivec2 c=ivec2(floor(p)), s=ivec2(sign(d)); vec2 inv=abs(1./d);
   vec2 side=(vec2(s)*(floor(p)-p)+vec2(s)*.5+.5)*inv; float t=0.;
   h.c=c;
-  for(int i=0;i<steps;i++){
+  for(int i=0;i<steps*uOne;i++){
     bool ax=side.x<side.y; t=ax?side.x:side.y;
     if(ty<t&&ty<far){h.t=ty;h.kind=rd.y>0.?2:1;h.n=vec3(0,rd.y>0.?-1.:1.,0);h.c=c;return h;}
     if(t>far)return h;
@@ -448,7 +448,7 @@ Hit trace(vec3 ro,vec3 rd,float far,int steps){
 // Luz directa de los tubos cercanos + rebote
 vec3 light(vec3 p,vec3 n,ivec2 c){
   vec3 L=vec3(.018,.021,.015)+vec3(.26,.014,.009)*uAlarm*(.35+.65*pow(.5+.5*sin(uTime*4.2+p.z*.35),3.));
-  for(int z=-1;z<=1;z++)for(int x=-1;x<=1;x++){
+  for(int z=-1;z<=uOne;z++)for(int x=-1;x<=uOne;x++){
     ivec2 k=c+ivec2(x,z); vec4 m=cell(k);
     if(m.g<.004&&m.r<.6)continue;
     if(x!=0&&z!=0&&cell(c+ivec2(x,0)).r>.25&&cell(c+ivec2(0,z)).r>.25)continue;
@@ -467,6 +467,7 @@ float grid(vec2 uv,float g,float fp){ // junta de los azulejos, filtrada según 
   return mix(1.-smoothstep(g-fp,g+fp,e),g*4.,clamp(fp*1.8,0.,1.));
 }
 float cap(vec2 p,vec2 a,vec2 b,float r1,float r2){vec2 d=b-a;float k=clamp(dot(p-a,d)/dot(d,d),0.,1.);return length(p-a-d*k)-mix(r1,r2,k);}
+#ifdef LAB
 float smin(float a,float b,float k){float h=clamp(.5+.5*(b-a)/k,0.,1.);return mix(b,a,h)-k*h*(1.-h);}
 float suit(vec2 p){ // alguien de pie, con traje, de frente
   p.x+=.012*sin(uTime*.9)*smoothstep(.4,1.7,p.y); vec2 m=vec2(abs(p.x),p.y);
@@ -512,6 +513,7 @@ void labWall(Hit h,vec3 p,vec3 rd,inout vec3 alb,inout vec3 emi,inout float glos
     if(abs(k.y-1.16)<.03&&abs(k.x)<.95){alb=vec3(.12);emi=vec3(1.,.12,.08)*step(.8,fract(k.x*9.))*step(.4,hash(vec2(floor(k.x*9.),floor(uTime*2.))))*.8;}
   }else if(h.n.x>0.&&h.c.y==3){ vec2 q=k-vec2(0,1.75); vec2 b=abs(q)-vec2(1.2,.30); if(max(b.x,b.y)<0.){vec3 t=textureLod(uLabTex,vec2(q.x/2.4+.5,1.-(6.5-q.y/.6)/7.),0.).rgb;alb=t*t;gloss=.25;} }
 }
+#endif
 vec3 plate(vec2 k,vec2 half_,float row,inout vec3 alb,float fp){ // placa atornillada, con su sombra
   vec2 b=abs(k)-half_; float e=max(b.x,b.y); alb*=1.-.45*smoothstep(.05,0.,length(max(abs(k+vec2(-.012,.03))-half_,0.)));
   if(e<0.){vec3 t=textureLod(uDoor,vec2(k.x/half_.x*.5+.5,1.-(row+.5-k.y/half_.y*.5)/3.),0.).rgb; alb=t*t*(e>-.008?.6:1.);} return alb;}
@@ -639,7 +641,9 @@ void surface(Hit h,vec3 p,float fp,out vec3 alb,out vec3 emi,out float gloss,ino
         float crack=0.; if(fract(sd.x*.37)<.34){vec2 q=k-vec2(.45,-.1);float an=atan(q.y,q.x),l=length(q);crack=smoothstep(.010,.003,abs(sin(an*3.5+noise(vec2(l*4.,sd.x))*2.4))*l*.28)*smoothstep(1.1,.1,l);}
         gMir=clamp(rot*(1.-spot)*(1.-drip)*(1.-crack*.8),0.,.97); alb=mix(vec3(.10,.085,.06),vec3(.30,.31,.27),drip*3.+crack); gloss=.2; n=normalize(h.n+vec3(noise(k*1.5)-.5,noise(k*1.5+9.)-.5,noise(k*1.5+5.)-.5)*.004); }
     }
+    #ifdef LAB
     if(turned(p)<.5)labWall(h,p,gRay,alb,emi,gloss,n);
+    #endif
     if(h.kind>=4)fixture(h,p,fp,alb,emi,gloss,n);
   }else if(h.kind==1){
     uv=p.xz/(C/10.); id=floor(uv); float j=grid(uv,.024,fp/.34);
@@ -648,8 +652,10 @@ void surface(Hit h,vec3 p,float fp,out vec3 alb,out vec3 emi,out float gloss,ino
     alb=mix(alb,vec3(.08,.08,.055),j*.85); alb*=1.-.45*wet;
     n=normalize(n+vec3(hash(id+3.)-.5,0,hash(id+8.)-.5)*.026*(1.-wet)+vec3(noise(p.xz*9.)-.5,0,noise(p.xz*9.+40.)-.5)*mix(.03,.007,wet));
     gloss=mix((1.-j)*.42,1.,wet);
+    #ifdef LAB
     if(turned(p)<.5){ float dd=fbm(p.xz*.9); alb=vec3(.40,.43,.43)*(.82+.28*dd)*(.96+.08*step(.5,noise(p.xz*60.))); n=normalize(vec3((noise(p.xz*5.)-.5)*.012,1.,(noise(p.xz*5.+9.)-.5)*.012)); gloss=.62;
       float x=abs((fract(p.x/C)-.5)*C); if(abs(x-1.25)<.035)alb=vec3(.12,.32,.35); alb*=1.-.35*smoothstep(.006,.002,abs(fract(p.z/1.7)-.5)*1.7); }
+    #endif
     vec2 f=fract(p.xz/C); f=min(f,1.-f)*C; vec4 W=vec4(cell(h.c+ivec2(fract(p.x/C)<.5?-1:1,0)).r,cell(h.c+ivec2(0,fract(p.z/C)<.5?-1:1)).r,0,0);
     float ao=1.; if(W.x>.25)ao*=mix(.45,1.,smoothstep(0.,.55,f.x)); if(W.y>.25)ao*=mix(.45,1.,smoothstep(0.,.55,f.y));
     int raw=int(cell(h.c).a*255.+.5), a=raw&3; if(a==1&&(raw&(fract(p.x/C)<.5?16:32))!=0)a=0; if(a==2&&(raw&(fract(p.z/C)<.5?64:128))!=0)a=0;
@@ -660,7 +666,9 @@ void surface(Hit h,vec3 p,float fp,out vec3 alb,out vec3 emi,out float gloss,ino
     uv=p.xz/(C/6.); id=floor(uv); float j=grid(uv,.018,fp/.56), dirt=fbm(p.xz*.6+20.);
     alb=vec3(.55,.565,.45)*(.55+.6*dirt)*(.93+.1*hash(id)); alb=mix(alb,vec3(.09,.095,.07),j*.8);
     n=normalize(n+vec3(hash(id+3.)-.5,0,hash(id+8.)-.5)*.03); gloss=(1.-j)*.4;
+    #ifdef LAB
     if(turned(p)<.5){vec2 q=abs(fract(p.xz/(C/6.))-.5);float e=max(q.x,q.y);alb=vec3(.66,.69,.68)*(.9+.1*hash(id))*(1.-.22*step(.72,noise(p.xz*42.)));alb=mix(alb,vec3(.34,.37,.37),smoothstep(.465,.475,e));n=h.n;gloss=.06;}
+    #endif
     vec4 m=cell(h.c); vec2 l=(fract(p.xz/C)-.5)*C; if(m.b<.5)l=l.yx; // l.y a lo largo del tubo
     vec2 b=abs(l)-vec2(.17,.86); float box=max(b.x,b.y);
     if(mod(float(h.c.x),2.)!=0.&&mod(float(h.c.y),2.)!=0.){
@@ -682,7 +690,7 @@ float shadowMass(vec3 ro,vec3 rd,float t){ // el apagón: una masa que se traga 
 float echoMass(vec3 ro,vec3 rd,float t){ if(uEcho.w<.01)return 1.; vec3 g=uEcho.xyz-ro; float s=clamp(dot(g,rd),0.,t); vec3 q=ro+rd*s-uEcho.xyz; q.y*=.42; float w=noise(vec2(q.x+q.z,q.y)*3.+vec2(0,-uTime*1.2))*.34; return 1.-uEcho.w*.97*(1.-smoothstep(.42,1.0,length(q)+w)); }
 void main(){
   vec3 rd=normalize(uRot*vec3(q*uTan,-1.)), ro=uCam;
-  float tS=0.; vec3 col=vec3(0); bool boxed=false; gRay=rd;
+  float tS=0.; vec3 col=vec3(0); bool boxed=false,look=false; vec3 from=vec3(0); gRay=rd;
   if(uCab.z>.5){ // la cámara está en el hueco del ascensor
     vec3 N=vec3(uCabN.x,0,uCabN.y), T=vec3(uCabN.y,0,-uCabN.x), g=N*C*.5+vec3((uCab.x+.5)*C,0,(uCab.y+.5)*C), v=ro-g;
     vec3 lo=vec3(dot(v,T),v.y,dot(v,N)), ld=vec3(dot(rd,T),rd.y,dot(rd,N));
@@ -692,34 +700,37 @@ void main(){
       if(in_&&door){ // comprobar que antes no choca con la cabina
         vec3 l2=vec3(-CB.x,0.,-CB.z),h2=vec3(CB.x,CB.y,-.2),q3=(mix(l2,h2,step(0.,ld))-lo)/(ld+vec3(equal(ld,vec3(0)))*1e-6); door=t1<=min(q3.x,q3.y)+1e-4; }
       if(door&&ld.z>0.){ if(abs(b.x)<DO.x&&b.y<DO.y&&b.y>0.)tS=t2+.002; else{col=jamb(b);boxed=true;tS=1.;} }
-      else if(!in_){ float t=(-.2-lo.z)/min(ld.z,-1e-5); vec3 c=lo+ld*t; if(abs(c.x)>DO.x||c.y>DO.y||c.y<0.)col=jamb(c); else if(abs(c.x)<w)col=cabin(c,ld); else col=leaf(c.xy,w,false)*.5; boxed=true;tS=t; }
-      else {col=cabin(lo,ld);boxed=true;tS=1.;}
+      else if(!in_){ float t=(-.2-lo.z)/min(ld.z,-1e-5); vec3 c=lo+ld*t; if(abs(c.x)>DO.x||c.y>DO.y||c.y<0.)col=jamb(c); else if(abs(c.x)<w){look=true;from=c;} else col=leaf(c.xy,w,false)*.5; boxed=true;tS=t; }
+      else {look=true;from=lo;boxed=true;tS=1.;}
+      if(look)col=cabin(from,ld);
     }
   }
   if(boxed){ o=vec4(col*shadowMass(ro,rd,min(tS,.4)),1); float N=.05,F=90.,z=max(tS*dot(rd,-uRot[2]),.06); gl_FragDepth=0.; return; }
   ro+=rd*tS;
-  Hit h=trace(ro,rd,62.,40); vec3 p=ro+rd*h.t; float deep=0.;
-  if(h.kind>0){
-    vec3 a,e,n=h.n; float g; float fp=h.t*uPx/max(abs(dot(rd,h.n)),.06);
-    gDeep=0.; gMir=0.; surface(h,p,fp,a,e,g,n); deep=gDeep; float mir=gMir; vec3 ln=h.kind>=4?n:h.n; col=a*(light(p,ln,h.c)+torch(p,ln))+e;
-    float fr=pow(1.-max(dot(-rd,n),0.),4.), k=g*(.045+.85*fr);
-    bool M=mir>.02; // espejo: reflejo completo (la profundidad se desdobla para que los objetos 3D encajen); si no, un rebote de brillo en azulejos y charcos
-    if(M||k>.012){
-      vec3 r=reflect(rd,n), rp=p+h.n*.004, rc=vec3(.09,.1,.07); gRay=r; Hit s=trace(rp,r,M?44.:26.,M?30:14);
-      if(s.kind>0){vec3 sp=rp+r*s.t,sa,se,sn=s.n;float sg;surface(s,sp,M?(h.t+s.t)*uPx/max(abs(dot(r,s.n)),.06):.02+(h.t+s.t)*uPx*3.,sa,se,sg,sn);
-        rc=sa*light(sp,M&&s.kind>=4?sn:s.n,s.c)+min(se,vec3(M?5.:3.)); if(M){float f2=pow(1.-max(dot(-r,s.n),0.),4.); rc+=vec3(.5,.52,.42)*sg*f2*.25;}}
-      if(M||s.kind>0)rc=fog(rc,s.t); rc*=shadowMass(rp,r,s.t);
-      if(M){ rc*=echoMass(rp,r,s.t); col=mix(col,rc*vec3(.86,.93,.87),mir);
-        if(dot(h.n.xz,uMir.xy)>.5&&abs(dot(p.xz,uMir.xy)-uMir.z)<.06&&uMir.w>.5&&mir>.45)deep=s.t; }
-      else col=mix(col,rc,k);
+  float T=62.,mir=0.,k=0.,deep=0.; bool M=false; vec3 r=rd,at=ro,hn=vec3(0),p0=vec3(0); // primera vuelta: lo que se ve; segunda: espejo completo o brillo de azulejos y charcos
+  for(int b=0;b<=uOne;b++){
+    bool F=b==0; gRay=r; Hit s=trace(at,r,F?62.:M?44.:26.,F?40:M?30:14); vec3 rc=vec3(.09,.1,.07);
+    if(s.kind>0){
+      vec3 sp=at+r*s.t,a,e,n=s.n; float g, c0=max(abs(dot(r,s.n)),.06), fp=F?s.t*uPx/c0:M?(T+s.t)*uPx/c0:.02+(T+s.t)*uPx*3.;
+      gDeep=0.; gMir=0.; surface(s,sp,fp,a,e,g,n);
+      vec3 ln=(F||M)&&s.kind>=4?n:s.n, L=light(sp,ln,s.c); if(F)L+=torch(sp,ln); rc=a*L+(F?e:min(e,vec3(M?5.:3.)));
+      float fr=pow(1.-max(dot(-r,F?n:s.n),0.),4.);
+      if(F){ col=rc; T=s.t; deep=gDeep; mir=gMir; M=mir>.02; k=g*(.045+.85*fr); hn=s.n; p0=sp; at=sp+s.n*.004; r=reflect(rd,n); }
+      else if(M)rc+=vec3(.5,.52,.42)*g*fr*.25;
     }
+    if(F){ if(s.kind==0||(!M&&k<=.012))break; continue; }
+    if(M||s.kind>0)rc=fog(rc,s.t); rc*=shadowMass(at,r,s.t);
+    if(M){ rc*=echoMass(at,r,s.t); col=mix(col,rc*vec3(.86,.93,.87),mir); // la profundidad se desdobla para que los objetos 3D reflejados encajen
+      if(dot(hn.xz,uMir.xy)>.5&&abs(dot(p0.xz,uMir.xy)-uMir.z)<.06&&uMir.w>.5&&mir>.45)deep=s.t; }
+    else col=mix(col,rc,k);
   }
-  col=fog(col,h.t)*shadowMass(ro,rd,h.t);
+  col=fog(col,T)*shadowMass(ro,rd,T);
   o=vec4(col,1);
-  float z=(h.t+tS+deep)*dot(rd,-uRot[2]), N=.05,F=90.;
+  float z=(T+tS+deep)*dot(rd,-uRot[2]), N=.05,F=90.;
   gl_FragDepth=clamp(((F+N)/(F-N)-2.*F*N/((F-N)*z))*.5+.5,0.,.9999);
 }`}));
 world.frustumCulled = false; world.renderOrder = -1; scene.add(world);
+const plainMat = world.material, labMat = plainMat.clone(); labMat.uniforms = U; labMat.defines = {LAB: 1}; let labReady = false; // el laboratorio va en su propia variante, que se prepara mientras juegas
 
 // Cinta VHS: luma blanda, color corrido, tracking, dropouts y ruido de cabezal
 const P = {uImg: {value: target3d.texture}, uRes: {value: new THREE.Vector2()}, uTime: U.uTime, uFear: {value: 0}, uDead: {value: 0}, uSwirl: {value: 0}, uMove: {value: 1}, uGlitch: {value: 0}, uVhs: {value: 1}};
@@ -1495,7 +1506,7 @@ function frame(now) {
   U.uGhost.value.set(ghost.x, 1.3, ghost.z, ghost.on ? 1 : 0); P.uFear.value = calm ? 0 : fear; P.uMove.value = calm ? 0 : 1;
   if (state === 'dying' && P.uSwirl.value > 0 || state === 'flushing') { P.uSwirl.value = Math.min(1, P.uSwirl.value + dt / 4.6); state = 'dying'; }
   P.uDead.value += ((P.uSwirl.value === 0 && (state === 'dying' || state === 'over') ? .8 : 0) - P.uDead.value) * .12;
-  U.uLab.value = epi ? 1 : 0; U.uConv.value = epi ? epi.conv : 0; U.uAlarm.value += ((epi?.stage === 1 ? 1 : 0) - U.uAlarm.value) * .12;
+  world.material = epi && labReady ? labMat : plainMat; U.uLab.value = epi ? 1 : 0; U.uConv.value = epi ? epi.conv : 0; U.uAlarm.value += ((epi?.stage === 1 ? 1 : 0) - U.uAlarm.value) * .12;
   pickMirror(); placeToilets(); placeValves(); placeRuns(); placeSuits(state === 'pause' ? 0 : dt);
   renderer.setRenderTarget(target3d); renderer.clear(true, true, true); renderer.render(scene, camera); renderer.setRenderTarget(null); renderer.render(postScene, postCam);
 }
@@ -1507,7 +1518,8 @@ const hold = on => { $('go').disabled = $('fileB').disabled = on; $('wait').hidd
 $('c').addEventListener('webglcontextlost', e => { e.preventDefault(); warm = false; hold(true); $('wait').textContent = {es: 'La gráfica se ha reiniciado. Recarga la página.', ca: 'La gràfica s’ha reiniciat. Recarrega la pàgina.', fr: 'La carte graphique a redémarré. Rechargez la page.', de: 'Die Grafik wurde neu gestartet. Lade die Seite neu.', pt: 'A placa gráfica reiniciou. Recarrega a página.'}[conf.lang] || 'The graphics card restarted. Reload the page.'; });
 renderer.debug.checkShaderErrors = false; hold(true);
 { const c = camera; renderer.setRenderTarget(target3d); const a = renderer.compileAsync(scene, c); renderer.setRenderTarget(null); const b = renderer.compileAsync(postScene, postCam);
-  Promise.all([a, b]).then(() => { if (renderer.getContext().isContextLost()) return; hold(false); warm = true; last = performance.now(); view('vMain'); setTimeout(loadSuit, 1200); }); }
+  Promise.all([a, b]).then(() => { if (renderer.getContext().isContextLost()) return; hold(false); warm = true; last = performance.now(); view('vMain'); setTimeout(loadSuit, 1200);
+    const only = new THREE.Scene(); only.add(new THREE.Mesh(full, labMat)); renderer.setRenderTarget(target3d); const l = renderer.compileAsync(only, camera, scene); renderer.setRenderTarget(null); l.then(() => labReady = true); }); }
 </script>
 <script>
 addEventListener('error', () => { const g = document.getElementById('go'); if (g.disabled) { const es = /^(es|ca)/.test(navigator.language); g.textContent = es ? 'No se ha podido cargar' : 'Could not load'; document.getElementById('help').textContent = es ? 'Recarga la página. Este juego necesita WebGL 2.' : 'Reload the page. This game needs WebGL 2.'; } });
