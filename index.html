@@ -5,7 +5,7 @@
 <title>Bathrooms · Backrooms game demo</title>
 <meta name="description" content="Nivel 1996, «Las Cisternas». Cinco operarios bajaron a cortar el agua. Ninguno ha vuelto. Juego de terror de ASHES GAMES.">
 <meta property="og:title" content="Bathrooms · Backrooms game demo"><meta property="og:description" content="Nivel 1996, «Las Cisternas». Cinco operarios bajaron a cortar el agua. Ninguno ha vuelto.">
-<meta property="og:type" content="website"><meta property="og:image" content="https://bathrooms.ashesgames.com/portada.jpg"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:image" content="https://backroomslevel1996.ashesgames.com/portada.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#14160f"><link rel="icon" href="icono.png">
 <meta name="claude:search" content="Bathrooms, juego de terror en primera persona para navegador de ASHES GAMES. Quien juega recibe un expediente y baja a un laberinto infinito de baños para cerrar llaves de paso en cinco plantas de un nivel del que nadie ha vuelto. Espacios liminales, estilo backrooms, efecto de cinta VHS, menú con opciones y seis idiomas.">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
@@ -89,7 +89,7 @@ button:focus-visible,label:focus-within{outline:3px solid #fff;outline-offset:3p
     <div class="list">
       <button id="go" disabled>…</button><button id="fresh" data-t="fresh" hidden></button><button id="fileB" data-t="file"></button><button id="optB" data-t="opts"></button><button id="langB"></button><button id="credB" data-t="credits"></button><button id="quitB" data-t="quit" hidden></button>
     </div>
-    <small id="help"></small>
+    <small id="wait" hidden></small><small id="help"></small>
   </div>
   <div class="view" id="vOpts" hidden>
     <h2 data-t="opts"></h2>
@@ -505,16 +505,16 @@ void labWall(Hit h,vec3 p,vec3 rd,inout vec3 alb,inout vec3 emi,inout float glos
     if(e<.07&&e>=0.){alb=vec3(.34,.37,.37);gloss=.6;n=normalize(N+(b.x>b.y?T*sign(k.x):vec3(0,1,0)*sign(k.y-o0.y))*(e-.035)*14.);}
     if(e<0.){ float zc=dot(uCam-p,N); float fz=uCam.z<(j+.5)*C-2.3?.42:2.25; emi=ward(k,d,num,fz,vec3(k.x+dot(uCam-p,T),0,zc)); alb=vec3(0); gloss=.35; n=N;
       emi+=vec3(.35,.42,.42)*.10*smoothstep(.3,.75,noise(vec2(k.x*1.3+k.y*1.3,2.)))+vec3(.5)*.10*smoothstep(.55,.8,fbm(k*vec2(3.,7.)+num))*smoothstep(-.3,0.,e); }
-    vec2 pq=k-vec2(0,end?2.86:2.56); vec2 pb=abs(pq)-vec2(.46,.115); if(max(pb.x,pb.y)<0.){vec3 t=texture(uLabTex,vec2(pq.x/.92+.5,1.-(num-1.+.5-pq.y/.23)/7.)).rgb;alb=t*t;gloss=.2;}
+    vec2 pq=k-vec2(0,end?2.86:2.56); vec2 pb=abs(pq)-vec2(.46,.115); if(max(pb.x,pb.y)<0.){vec3 t=textureLod(uLabTex,vec2(pq.x/.92+.5,1.-(num-1.+.5-pq.y/.23)/7.),0.).rgb;alb=t*t;gloss=.2;}
   }else if(h.n.x!=0.&&odd&&j<1.5&&j>-7.5){ // pared de monitores
     vec2 g=(k-vec2(0,1.72))/vec2(.62,.47); vec2 id=floor(g+vec2(.5,1.)); if(abs(id.x)<1.5&&id.y>-.5&&id.y<1.5){ vec2 q=g+vec2(.5,1.)-id-.5; vec2 b=abs(q)-.46; alb=vec3(.10,.115,.12); gloss=.4; n=normalize(N+T*q.x*.25+vec3(0,q.y*.25,0));
       if(max(b.x,b.y)<-.045){emi=crt(q/.83,id.x+id.y*3.+w*5.+4.);alb=vec3(.01);gloss=.5;} else if(max(b.x,b.y)>0.)alb*=.3; }
     if(abs(k.y-1.16)<.03&&abs(k.x)<.95){alb=vec3(.12);emi=vec3(1.,.12,.08)*step(.8,fract(k.x*9.))*step(.4,hash(vec2(floor(k.x*9.),floor(uTime*2.))))*.8;}
-  }else if(h.n.x>0.&&h.c.y==3){ vec2 q=k-vec2(0,1.75); vec2 b=abs(q)-vec2(1.2,.30); if(max(b.x,b.y)<0.){vec3 t=texture(uLabTex,vec2(q.x/2.4+.5,1.-(6.5-q.y/.6)/7.)).rgb;alb=t*t;gloss=.25;} }
+  }else if(h.n.x>0.&&h.c.y==3){ vec2 q=k-vec2(0,1.75); vec2 b=abs(q)-vec2(1.2,.30); if(max(b.x,b.y)<0.){vec3 t=textureLod(uLabTex,vec2(q.x/2.4+.5,1.-(6.5-q.y/.6)/7.),0.).rgb;alb=t*t;gloss=.25;} }
 }
 vec3 plate(vec2 k,vec2 half_,float row,inout vec3 alb,float fp){ // placa atornillada, con su sombra
   vec2 b=abs(k)-half_; float e=max(b.x,b.y); alb*=1.-.45*smoothstep(.05,0.,length(max(abs(k+vec2(-.012,.03))-half_,0.)));
-  if(e<0.){vec3 t=texture(uDoor,vec2(k.x/half_.x*.5+.5,1.-(row+.5-k.y/half_.y*.5)/3.)).rgb; alb=t*t*(e>-.008?.6:1.);} return alb;}
+  if(e<0.){vec3 t=textureLod(uDoor,vec2(k.x/half_.x*.5+.5,1.-(row+.5-k.y/half_.y*.5)/3.),0.).rgb; alb=t*t*(e>-.008?.6:1.);} return alb;}
 float lampDot(vec2 k,float r){return smoothstep(r,r*.75,length(k));}
 // Cabina del ascensor. Coordenadas locales: x a la derecha, y arriba, z hacia el pasillo (la pared es z=0, las puertas z=-.2)
 const vec3 CB=vec3(.85,2.5,1.45); const vec2 DO=vec2(.72,2.14);
@@ -536,10 +536,10 @@ vec3 cabin(vec3 p,vec3 d){ // lo que se ve dentro desde p en dirección d
   if(!side&&d.z>0.){ // frente por dentro
     if(abs(h.x)<DO.x&&h.y<DO.y){a=leaf(h.xy,uOpen*DO.x,true);
       float slit=smoothstep(.016,.0,abs(abs(h.x)-uOpen*DO.x))*step(uOpen,.02); float band=smoothstep(.55,.95,sin(h.y*2.1+uShaft.x)); return a*fall*warm*.6+vec3(1.,.98,.75)*slit*band*uShaft.y*5.;}
-    vec2 v=h.xy-vec2(0,2.30); if(abs(v.x)<.22&&abs(v.y)<.11)return pow(texture(uDisp,vec2(.5-v.x/.44,v.y/.22+.5)).rgb,vec3(1.8))*1.6; a*=.7;
+    vec2 v=h.xy-vec2(0,2.30); if(abs(v.x)<.22&&abs(v.y)<.11)return pow(textureLod(uDisp,vec2(.5-v.x/.44,v.y/.22+.5),0.).rgb,vec3(1.8))*1.6; a*=.7;
   }else{
     float rail=(h.y-.96)/.026; a*=1.-.45*smoothstep(.09,.0,abs(h.y-.90)); if(abs(rail)<1.)a=vec3(.62,.64,.57)*(.45+.75*sqrt(1.-rail*rail)*(.6+.4*sign(rail+.2)));
-    if(!side&&d.z<0.){vec2 v=(h.xy-vec2(0,1.62))/vec2(.42,.105); if(max(abs(v.x),abs(v.y))<1.){vec3 s=texture(uDoor,vec2(v.x*.5+.5,1.-(.5-v.y*.5)/3.)).rgb;a=s*s*.8;}}
+    if(!side&&d.z<0.){vec2 v=(h.xy-vec2(0,1.62))/vec2(.42,.105); if(max(abs(v.x),abs(v.y))<1.){vec3 s=textureLod(uDoor,vec2(v.x*.5+.5,1.-(.5-v.y*.5)/3.),0.).rgb;a=s*s*.8;}}
     if(side&&h.x>0.){vec2 v=vec2(h.z+.46,h.y-1.28); if(abs(v.x)<.095&&abs(v.y)<.27){a=vec3(.20,.21,.19); float n=floor(v.y/.095+.5); vec2 b=vec2(v.x,v.y-n*.095); float r=length(b); if(abs(n)<2.5&&r<.032)a=vec3(.60,.62,.54); if(abs(n)<2.5&&abs(r-.036)<.005)return vec3(1.,.55,.18)*(abs(n-uCab.w+3.)<.5?2.2:.10);}}
   }
   a*=mix(1.,.35,smoothstep(.17,.15,h.y)); a=mix(a,a*vec3(.62,.46,.28),smoothstep(.5,.75,fbm(k*vec2(5.,1.6)+3.))*.55);
@@ -703,16 +703,15 @@ void main(){
     vec3 a,e,n=h.n; float g; float fp=h.t*uPx/max(abs(dot(rd,h.n)),.06);
     gDeep=0.; gMir=0.; surface(h,p,fp,a,e,g,n); deep=gDeep; float mir=gMir; vec3 ln=h.kind>=4?n:h.n; col=a*(light(p,ln,h.c)+torch(p,ln))+e;
     float fr=pow(1.-max(dot(-rd,n),0.),4.), k=g*(.045+.85*fr);
-    if(mir>.02){ // reflejo completo; la profundidad se desdobla para que los objetos 3D reflejados encajen
-      vec3 r=reflect(rd,n), rp=p+h.n*.004; gRay=r; Hit s=trace(rp,r,44.,30); vec3 rc=vec3(.09,.1,.07);
-      if(s.kind>0){vec3 sp=rp+r*s.t,sa,se,sn=s.n;float sg;surface(s,sp,(h.t+s.t)*uPx/max(abs(dot(r,s.n)),.06),sa,se,sg,sn);rc=sa*light(sp,s.kind>=4?sn:s.n,s.c)+min(se,vec3(5.));
-        float f2=pow(1.-max(dot(-r,s.n),0.),4.); rc+=vec3(.5,.52,.42)*sg*f2*.25;}
-      rc=fog(rc,s.t)*shadowMass(rp,r,s.t)*echoMass(rp,r,s.t); col=mix(col,rc*vec3(.86,.93,.87),mir);
-      if(dot(h.n.xz,uMir.xy)>.5&&abs(dot(p.xz,uMir.xy)-uMir.z)<.06&&uMir.w>.5&&mir>.45)deep=s.t;
-    } else if(k>.012){ // un rebote: brillo de los azulejos y charcos
-      vec3 r=reflect(rd,n); vec3 rp=p+h.n*.004; Hit s=trace(rp,r,26.,14); vec3 rc=vec3(.09,.1,.07);
-      if(s.kind>0){gRay=r; vec3 sp=rp+r*s.t,sa,se,sn=s.n;float sg;surface(s,sp,.02+(h.t+s.t)*uPx*3.,sa,se,sg,sn);rc=sa*light(sp,s.n,s.c)+min(se,vec3(3.));rc=fog(rc,s.t);}
-      col=mix(col,rc*shadowMass(rp,r,s.t),k);
+    bool M=mir>.02; // espejo: reflejo completo (la profundidad se desdobla para que los objetos 3D encajen); si no, un rebote de brillo en azulejos y charcos
+    if(M||k>.012){
+      vec3 r=reflect(rd,n), rp=p+h.n*.004, rc=vec3(.09,.1,.07); gRay=r; Hit s=trace(rp,r,M?44.:26.,M?30:14);
+      if(s.kind>0){vec3 sp=rp+r*s.t,sa,se,sn=s.n;float sg;surface(s,sp,M?(h.t+s.t)*uPx/max(abs(dot(r,s.n)),.06):.02+(h.t+s.t)*uPx*3.,sa,se,sg,sn);
+        rc=sa*light(sp,M&&s.kind>=4?sn:s.n,s.c)+min(se,vec3(M?5.:3.)); if(M){float f2=pow(1.-max(dot(-r,s.n),0.),4.); rc+=vec3(.5,.52,.42)*sg*f2*.25;}}
+      if(M||s.kind>0)rc=fog(rc,s.t); rc*=shadowMass(rp,r,s.t);
+      if(M){ rc*=echoMass(rp,r,s.t); col=mix(col,rc*vec3(.86,.93,.87),mir);
+        if(dot(h.n.xz,uMir.xy)>.5&&abs(dot(p.xz,uMir.xy)-uMir.z)<.06&&uMir.w>.5&&mir>.45)deep=s.t; }
+      else col=mix(col,rc,k);
     }
   }
   col=fog(col,h.t)*shadowMass(ro,rd,h.t);
@@ -1475,7 +1474,7 @@ function runFilm(dt) {
 }
 
 /* ───────── Bucle y resolución adaptable ───────── */
-let scale = isTouch ? .6 : .8, last = performance.now(), slow = 0, frames = 0;
+let warm = false, scale = isTouch ? .55 : .6, last = performance.now(), slow = 0, frames = 0;
 function resize() {
   const w = innerWidth, h = innerHeight, dpr = Math.min(devicePixelRatio || 1, 2); renderer.setPixelRatio(dpr); renderer.setSize(w, h, false);
   const k = scale * Math.min(dpr, 1.5); target3d.setSize(Math.max(2, w * k | 0), Math.max(2, h * k | 0)); P.uRes.value.set(w, h);
@@ -1485,7 +1484,7 @@ function resize() {
 addEventListener('resize', resize);
 const calm = matchMedia('(prefers-reduced-motion:reduce)').matches;
 function frame(now) {
-  requestAnimationFrame(frame); const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, .05);
+  requestAnimationFrame(frame); if (!warm) { last = now; return; } const raw = (now - last) / 1000; last = now; const dt = Math.min(raw, .05);
   if (state !== 'pause') clock += dt; if (state === 'play') play(dt);
   slow += raw; if (++frames === 45) { const f = slow / 45; if (conf.qual || state === 'film') ; else if (f > .024 && scale > .32) { scale = Math.max(.32, scale * .85); resize(); } else if (f < .0172 && scale < 1 && f > .004) { scale = Math.min(1, scale * 1.06); resize(); } slow = frames = 0; }
   if (state === 'menu') { if (!calm) player.z -= dt * .45; if (player.z < -12 * CELL) player.z += 10 * CELL; streamWorld(); player.x = 5.5 * CELL; player.yaw = calm ? 0 : Math.sin(clock * .2) * .035; }
@@ -1502,7 +1501,13 @@ function frame(now) {
 }
 resize(); streamWorld(true);
 useToilet(builtIn(), true).catch(() => {});
-setLang(conf.lang); applyConf(); $('go').disabled = false; view('vMain'); requestAnimationFrame(frame); setTimeout(loadSuit, 1200);
+setLang(conf.lang); applyConf(); view('vMain'); requestAnimationFrame(frame);
+// Los shaders se compilan en segundo plano antes del primer fotograma: hacerlo de golpe puede tumbar la gráfica en Windows
+const hold = on => { $('go').disabled = $('fileB').disabled = on; $('wait').hidden = !on; $('wait').textContent = L.loading; };
+$('c').addEventListener('webglcontextlost', e => { e.preventDefault(); warm = false; hold(true); $('wait').textContent = {es: 'La gráfica se ha reiniciado. Recarga la página.', ca: 'La gràfica s’ha reiniciat. Recarrega la pàgina.', fr: 'La carte graphique a redémarré. Rechargez la page.', de: 'Die Grafik wurde neu gestartet. Lade die Seite neu.', pt: 'A placa gráfica reiniciou. Recarrega a página.'}[conf.lang] || 'The graphics card restarted. Reload the page.'; });
+renderer.debug.checkShaderErrors = false; hold(true);
+{ const c = camera; renderer.setRenderTarget(target3d); const a = renderer.compileAsync(scene, c); renderer.setRenderTarget(null); const b = renderer.compileAsync(postScene, postCam);
+  Promise.all([a, b]).then(() => { if (renderer.getContext().isContextLost()) return; hold(false); warm = true; last = performance.now(); view('vMain'); setTimeout(loadSuit, 1200); }); }
 </script>
 <script>
 addEventListener('error', () => { const g = document.getElementById('go'); if (g.disabled) { const es = /^(es|ca)/.test(navigator.language); g.textContent = es ? 'No se ha podido cargar' : 'Could not load'; document.getElementById('help').textContent = es ? 'Recarga la página. Este juego necesita WebGL 2.' : 'Reload the page. This game needs WebGL 2.'; } });
