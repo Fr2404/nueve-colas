@@ -43,6 +43,7 @@ button:focus-visible{outline:3px solid #fff;outline-offset:3px}
 .panel>div{max-width:400px;margin:auto}
 h1,h2{font:400 clamp(44px,13vw,64px)/1.05 "Potta One",system-ui,sans-serif;margin:0 0 10px;text-wrap:balance}
 h2{font-size:clamp(32px,9vw,44px)}
+h1:lang(nl){font-size:clamp(36px,10.6vw,54px);white-space:nowrap}
 .panel p{margin:0 0 18px}
 #go,#again,#res{pointer-events:auto;min-height:56px;padding:0 38px;border:0;border-radius:28px;background:var(--red);color:#1b0610;font:400 21px "Potta One",system-ui,sans-serif;cursor:pointer}
 #go:active,#again:active,#res:active{transform:translateY(2px)}
@@ -86,7 +87,7 @@ h2{font-size:clamp(32px,9vw,44px)}
 <i id="sab" style="position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom,0px)"></i>
 <canvas id="c" aria-label="Zona de juego: toca o pulsa espacio para soltar al zorro"></canvas>
 <div class="hud"><div><b id="score">0</b><small id="best"></small><small id="tailhud"></small></div><button id="lang" aria-haspopup="dialog"></button><button id="pause" aria-label="Pausa" hidden><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path fill="currentColor" d="M3 2h4v14H3zM11 2h4v14h-4z"/></svg></button></div>
-<section class="panel" id="start"><div><h1>Nueve colas</h1><p id="hint"></p>
+<section class="panel" id="start"><div><h1 data-t="title">Nueve colas</h1><p id="hint"></p>
 <div class="two"><button id="go" data-t="play">Jugar</button><button id="day"><b data-t="day">Noche de hoy</b><span id="dayname"></span><i class="med" id="daymed"></i></button></div>
 <button class="alt" id="toshrine"></button><p id="offline" class="fine" hidden></p><div class="opts"><button data-opt="mus"></button><button data-opt="fx"></button><button id="install" data-t="install" hidden>Instalar</button></div></div></section>
 <section class="panel" id="over" hidden><div><h2 id="why"></h2><strong id="fin"></strong><p id="sum"></p>
@@ -114,7 +115,7 @@ let W=0,H=0,S=1,vh=700,vw=400,dpr=1;
 // Cada texto tiene una clave. Las funciones reciben los números y nombres que cambian.
 const pl=(n,a,b)=>n+' '+(n===1?a:b);
 const TR={
-es:{_:'Español',play:'Jugar',day:'Noche de hoy',shrine:'Santuario',close:'Cerrar',missions:'Misiones',paused:'En pausa',pausedTxt:'El farol te espera encendido.',resume:'Seguir',home:'Inicio',again:'Otra vez',pause:'Pausa',langs:'Idioma',
+es:{_:'Español',title:'Nueve colas',play:'Jugar',day:'Noche de hoy',shrine:'Santuario',close:'Cerrar',missions:'Misiones',paused:'En pausa',pausedTxt:'El farol te espera encendido.',resume:'Seguir',home:'Inicio',again:'Otra vez',pause:'Pausa',langs:'Idioma',
  aria:'Zona de juego: toca o pulsa espacio para soltar al zorro',credit:'Nueve colas es un juego de ASHES GAMES.',
  how:'Al zorro que llevas le crece una cola al llegar con él a 15, 30, 45, 60 puntos y así hasta 120 en una partida. Las rachas, los saltos dobles y los faroles dorados te acercan antes. Con cada cola nueva ganas 10 almas, y con nueve deja una estela de su color.',
  rec:n=>'Récord '+n,dayRec:n=>'Noche de hoy · récord '+n,tailAt:n=>`Cola a los ${n} puntos`,mus:on=>'Música: '+(on?'sí':'no'),fx:on=>'Efectos: '+(on?'sí':'no'),
@@ -165,8 +166,8 @@ ca:{_:'Català',play:'Jugar',day:'Nit d’avui',shrine:'Santuari',close:'Tancar'
  m_flock:'L’estol',d_flock:'Hi ha molts més corbs, i arriben aviat.',m_souls:'Pluja d’ànimes',d_souls:'Hi ha ànimes gairebé a cada salt.',m_sway:'Fanals inquiets',d_sway:'Gairebé tots els fanals es mouen.',m_swift:'Nit veloç',d_swift:'La guineu gira més de pressa.',m_gold:'Fanals d’or',d_gold:'El temps s’alenteix sovint.',m_tiny:'Fanals diminuts',d_tiny:'Les òrbites són més petites.',
  z0:'Teulades de Kyoto',z1:'Mar de núvols',z2:'Lluna vermella',z3:'Regne dels esperits',
  install:'Instal·lar',ok:'Entesos',installTxt:'Prem el botó Compartir del navegador i tria «Afegir a la pantalla d’inici». Obre’l un cop des de la icona nova amb connexió i ja podràs jugar sense internet.',offline:'A punt per jugar sense connexió.'},
-nl:{_:'Vlaams',play:'Spelen',day:'Vannacht',shrine:'Heiligdom',close:'Sluiten',missions:'Opdrachten',paused:'Pauze',pausedTxt:'Je lantaarn blijft branden.',resume:'Verder',home:'Menu',again:'Nog eens',pause:'Pauze',langs:'Taal',
- aria:'Speelveld: tik of druk op spatie om de vos los te laten',credit:'Nueve colas (‘Negen staarten’) is een spel van ASHES GAMES.',
+nl:{_:'Vlaams (België)',title:'Negen staarten',play:'Spelen',day:'Vannacht',shrine:'Heiligdom',close:'Sluiten',missions:'Opdrachten',paused:'Pauze',pausedTxt:'Je lantaarn blijft branden.',resume:'Verder',home:'Menu',again:'Nog eens',pause:'Pauze',langs:'Taal',
+ aria:'Speelveld: tik of druk op spatie om de vos los te laten',credit:'Negen staarten is een spel van ASHES GAMES.',
  how:'De vos die je meeneemt krijgt er een staart bij als je 15, 30, 45, 60 punten haalt, en zo verder tot 120 in één spel. Met reeksen, dubbele sprongen en gouden lantaarns ben je er sneller. Elke nieuwe staart levert 10 zielen op, en met negen staarten laat hij een spoor in zijn eigen kleur achter.',
  rec:n=>'Record '+n,dayRec:n=>'Vannacht · record '+n,tailAt:n=>`Nieuwe staart bij ${n} punten`,mus:on=>'Muziek: '+(on?'aan':'uit'),fx:on=>'Geluid: '+(on?'aan':'uit'),
  dbl:p=>'Dubbele sprong! +'+p,streak:(p,m)=>`+${p} reeks ×${m}`,slow:'Trage tijd! +5',fire:'Gouden vuur! Punten ×2',saved:'De zielen redden je!',life:'Tweede leven klaar',newTail:n=>`Nieuwe staart! Nu ${n}`,nine:'Negen staarten!',maxH:'Je hoogste punt',
@@ -211,6 +212,7 @@ TR.fl={...Object.fromEntries(Object.entries(TR.es).map(([k,v])=>{const f=s=>s.re
 let lang='';
 { const known=['es','en','ca','nl','ja'];let s=null;try{s=localStorage.getItem('nuevecolas.idioma')}catch(e){}
   lang=TR[s]?s:(navigator.languages||[navigator.language||'es']).map(l=>l.slice(0,2).toLowerCase()).map(l=>['gl','eu'].includes(l)?'es':l).find(l=>known.includes(l))||'en'; }
+const LANGS=['es','en','nl','ja','fl','ca']; // orden de la lista
 const tr=(k,...a)=>{const v=TR[lang][k]??TR.es[k];return typeof v==='function'?v(...a):v};
 const nm=k=>TR[lang]['n_'+k.id]||k.n;
 
@@ -474,10 +476,11 @@ function shrine(){
   list($('goals'),medals.map(([v,r])=>[{v,r,t:v=>tr('g_reach',v)},Math.min(v,sv.day.top)]));
   $('where').textContent=tr(synced?'cloud':'local')}
 function setLang(k,keep=true){lang=k;if(keep)try{localStorage.setItem('nuevecolas.idioma',k)}catch(e){}
-  document.documentElement.lang=k==='fl'?'es':k;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=tr(e.dataset.t));
+  document.documentElement.lang=k==='fl'?'es':k==='nl'?'nl-BE':k;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=tr(e.dataset.t));
   $('c').setAttribute('aria-label',tr('aria'));$('pause').setAttribute('aria-label',tr('pause'));$('shrine').setAttribute('aria-label',tr('shrine'));
-  $('lang').textContent=k==='ja'?'日本語':k==='fl'?'¡Olé!':k.toUpperCase();$('lang').setAttribute('aria-label',tr('langs')+': '+tr('_'));
-  $('langlist').replaceChildren(...Object.keys(TR).map(c=>{const b=document.createElement('button');b.textContent=TR[c]._;b.lang=c==='fl'?'es':c;b.setAttribute('aria-pressed',c===k);b.onclick=()=>{setLang(c);$('langs').hidden=true};return b}));
+  $('lang').textContent=k==='ja'?tr('_'):k==='nl'?'BE':k==='fl'?'¡Olé!':k.toUpperCase();$('lang').setAttribute('aria-label',tr('langs')+': '+tr('_'));
+  $('langlist').replaceChildren(...LANGS.map(c=>{const b=document.createElement('button');b.textContent=TR[c]._;b.lang=c==='fl'?'es':c;b.setAttribute('aria-pressed',c===k);b.onclick=()=>{setLang(c);$('langs').hidden=true};return b}));
+  document.title=tr('title');document.querySelector('meta[name=apple-mobile-web-app-title]')?.setAttribute('content',tr('title'));
   opts();menu();hud()}
 $('lang').onclick=()=>$('langs').hidden=false;$('langs').onclick=e=>{if(e.target===$('langs'))$('langs').hidden=true};
 function intro(){
