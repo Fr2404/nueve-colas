@@ -202,17 +202,10 @@ ja:{_:'日本語',play:'あそぶ',day:'今夜の空',shrine:'神社',close:'閉
  z0:'京都の屋根',z1:'雲の海',z2:'赤い月',z3:'霊の国',
  install:'インストール',ok:'わかりました',installTxt:'ブラウザの共有ボタンから「ホーム画面に追加」を選びます。オンラインで新しいアイコンから一度開けば、あとはオフラインで遊べます。',offline:'オフラインで遊べます。'}
 };
-// idioma secreto: español con duende
-TR.fl={...Object.fromEntries(Object.entries(TR.es).map(([k,v])=>{const f=s=>s.replace(/almas/g,'duendes').replace(/alma/g,'duende').replace(/Almas/g,'Duendes');return [k,typeof v==='function'?(...a)=>f(v(...a)):f(v)]})),
- _:'Flamenco (¡olé!)',play:'¡Al tablao!',day:'La juerga de hoy',shrine:'El tablao',missions:'Los palos',paused:'¡Silencio!',pausedTxt:'Que se está templando la guitarra.',resume:'¡Arsa!',home:'Al camerino',again:'¡Otra, otra!',close:'Con Dios',
- mus:on=>'Cante: '+(on?'sí':'no'),fx:on=>'Palmas: '+(on?'sí':'no'),dbl:p=>'¡Doble zapateado! +'+p,streak:(p,m)=>`+${p} ¡olé! ×${m}`,slow:'¡Por soleá! +5',fire:'¡Fuego y arte! Puntos ×2',saved:'¡El duende te salva!',life:'Queda otro bis',newTail:n=>'¡Bata de cola! Ya son '+n,nine:'¡Nueve colas, y olé!',
- bestDay:'¡Tu mejor juerga de hoy!',newRec:'¡Olé, olé y olé!',crow:'¡Ay, qué quejío! Un cuervo',out:'Se apagó el tablao',lost:'Se fue por bulerías',sum:(f,a)=>pl(f,'farolillo','farolillos')+' y '+pl(a,'duende','duendes')+' en el bolsillo.',joined:n=>`¡${n} se arranca contigo! Está en el tablao.`,
- hint:'El zorro baila alrededor del farolillo. Toca para soltarlo a compás, antes de que se apague.',waits:'El tablao: un zorro quiere bailar',shrineN:n=>'El tablao · '+pl(n,'duende','duendes'),end:'Los farolillos siguen subiendo. ¡Arte no te falta!',
- mine:'¡Bailando!',wear:'Sacar a bailar',wake:'¡Arráncate!',dayT:m=>'La juerga de hoy: '+m,dayRec:n=>'La juerga · récord '+n,z0:'Tejados de Triana',z1:'Nubes por alegrías',z2:'Luna gitana',z3:'La cueva del duende',m_swift:'Noche por bulerías',m_flock:'Cuadro de cuervos'};
 let lang='';
 { const known=['es','en','ca','nl','ja'];let s=null;try{s=localStorage.getItem('nuevecolas.idioma')}catch(e){}
   lang=TR[s]?s:(navigator.languages||[navigator.language||'es']).map(l=>l.slice(0,2).toLowerCase()).map(l=>['gl','eu'].includes(l)?'es':l).find(l=>known.includes(l))||'en'; }
-const LANGS=['es','en','nl','ja','fl','ca']; // orden de la lista
+const LANGS=['es','en','nl','ja','ca']; // orden de la lista
 const tr=(k,...a)=>{const v=TR[lang][k]??TR.es[k];return typeof v==='function'?v(...a):v};
 const nm=k=>TR[lang]['n_'+k.id]||k.n;
 
@@ -476,10 +469,10 @@ function shrine(){
   list($('goals'),medals.map(([v,r])=>[{v,r,t:v=>tr('g_reach',v)},Math.min(v,sv.day.top)]));
   $('where').textContent=tr(synced?'cloud':'local')}
 function setLang(k,keep=true){lang=k;if(keep)try{localStorage.setItem('nuevecolas.idioma',k)}catch(e){}
-  document.documentElement.lang=k==='fl'?'es':k==='nl'?'nl-BE':k;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=tr(e.dataset.t));
+  document.documentElement.lang=k==='nl'?'nl-BE':k;document.querySelectorAll('[data-t]').forEach(e=>e.textContent=tr(e.dataset.t));
   $('c').setAttribute('aria-label',tr('aria'));$('pause').setAttribute('aria-label',tr('pause'));$('shrine').setAttribute('aria-label',tr('shrine'));
-  $('lang').textContent=k==='ja'?tr('_'):k==='nl'?'BE':k==='fl'?'¡Olé!':k.toUpperCase();$('lang').setAttribute('aria-label',tr('langs')+': '+tr('_'));
-  $('langlist').replaceChildren(...LANGS.map(c=>{const b=document.createElement('button');b.textContent=TR[c]._;b.lang=c==='fl'?'es':c;b.setAttribute('aria-pressed',c===k);b.onclick=()=>{setLang(c);$('langs').hidden=true};return b}));
+  $('lang').textContent=k==='ja'?tr('_'):k==='nl'?'BE':k.toUpperCase();$('lang').setAttribute('aria-label',tr('langs')+': '+tr('_'));
+  $('langlist').replaceChildren(...LANGS.map(c=>{const b=document.createElement('button');b.textContent=TR[c]._;b.lang=c;b.setAttribute('aria-pressed',c===k);b.onclick=()=>{setLang(c);$('langs').hidden=true};return b}));
   document.title=tr('title');document.querySelector('meta[name=apple-mobile-web-app-title]')?.setAttribute('content',tr('title'));
   opts();menu();hud()}
 $('lang').onclick=()=>$('langs').hidden=false;$('langs').onclick=e=>{if(e.target===$('langs'))$('langs').hidden=true};
